@@ -1,0 +1,154 @@
+# Endless Flight — Combat Patrol
+
+A small, browser-based combat flight simulator built with Three.js. It runs directly from a
+static directory with no build step, package installation, or backend.
+
+You fly a red fighter over an endless ocean, hunt three randomized NPC fighters, and manage
+speed, altitude, and health while weather and daylight change around you.
+
+## Features
+
+- **Endless world** — procedural ocean, sky, clouds, and day/night cycle.
+- **Weather-aware volumetric clouds** — a depth-aware, ray-marched Perlin–Worley cloud
+  volume integrated with weather and daylight:
+  - a continuous, overlapping altitude population: stratus/cumulus low, altocumulus/
+    altostratus mid, cirrostratus/cirrus high, plus cumulonimbus/nimbostratus towers in rain
+  - clear: scattered cumulus with blue sky between the clouds
+  - rain: a denser, darker storm deck
+  - fog: low stratus and reduced visibility
+  - clouds around and below the 1200 m birth altitude, with reachable high cloud up to 13 km
+  - natural accumulation of density/white-out when the aircraft enters a cloud
+  - a continuous procedural field around the aircraft (no fixed cloud box)
+  - a full-resolution scene target, with the cloud pass composited directly over it; visual
+    quality is prioritized over integrated-GPU performance
+- **Rain lightning (scenery only)** — random intra-cloud glow, branching cloud-to-ground
+  strikes, and occasional upward strikes. The visible form depends on camera altitude:
+  cloud glow when above the layer, branching bolts from below/inside, and a brief screen flash;
+  lightning never damages the aircraft.
+- **Flight model** — speeds in km/h with gravity-assisted dives and a stall regime:
+  - start: 500 km/h at 1200 m, among the cloud deck
+  - player range: 0–1000 km/h; throttle maps directly to target speed
+  - hold **M** to boost to and maintain 3000 km/h; releasing M decays back toward the
+    throttle target
+  - NPC range: 200–300 km/h, starting at 500 km/h
+  - below 250 km/h the J-20A-based lift model loses wing support: the nose drops,
+    control authority falls, and the aircraft sinks under gravity until airspeed
+    recovers above the stall speed
+- **Target-direction steering** — move the cursor to choose a heading/pitch; the aircraft
+  banks and turns toward it, then levels out and flies straight. Center the cursor for level
+  flight.
+- **Combat** — twin wing-mounted machine guns, infinite ammunition, 1,000 m/s bullets,
+  30 damage per hit.
+- **NPC duel fighters** — three randomly spawned fighters with distinct liveries, 250 HP, one
+  gun, 25 damage per hit, and a maximum of two shots per second. They cycle between attack,
+  break, orbit, and re-engage instead of simply chasing or fleeing.
+- **Health regeneration** — player and living NPCs recover health in discrete game-minute
+  ticks: +5 HP and +1 HP respectively.
+- **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire
+  and smoke while shedding debris. Ground impact triggers a shockwave, debris burst, screen
+  flash and camera shake before the restart screen appears.
+- **Plane radar** — a heading-up 4 km scope in the lower-left shows enemy aircraft as red
+  triangles and bullets as amber dots, with range rings, a sweep and a contact count. NPC
+  fighters have a 1.5 km radar and only fire when the player is detected.
+- **HUD and feedback** — speed, altitude, throttle, HP, kills, weather, time, hit markers,
+  damage vignette, health bars, and a restart screen.
+- **Desktop and touch controls** — keyboard fallback plus touch joystick, throttle buttons,
+  fire button, and one-finger canvas steering.
+
+## Quick start
+
+Requirements:
+
+- A modern browser with WebGL 2 (Chrome, Edge, Firefox, or Safari).
+- Node.js available on `PATH` for the included static server.
+- Internet access on first load: Three.js 0.161.0 is loaded from unpkg via the import map in
+  `index.html`.
+
+```powershell
+cd D:\Programing_materials\HTML\Pilot
+node static-server.js
+```
+
+Open <http://127.0.0.1:8123/>.
+
+Use a different port:
+
+```powershell
+node static-server.js . 8080
+```
+
+Serve another directory:
+
+```powershell
+node static-server.js "D:\path\to\folder" 8123
+```
+
+No `npm install` is required. Do not open `index.html` with `file://`; use the local server so
+the ES modules and import map load correctly.
+
+## Controls
+
+### Desktop
+
+| Input | Action |
+| --- | --- |
+| Move mouse | Choose flight direction; center = level |
+| Space (hold) | Fire both machine guns |
+| M (hold) | Boost to and hold 3000 km/h |
+| W / S | Increase / decrease throttle |
+| Arrow keys | Fallback pitch and roll |
+| A / D | Fallback roll |
+| Q / E | Fallback yaw |
+| Shift / Ctrl | Fallback throttle up / down |
+| 1 / 2 / 3 | Weather: clear / rain / fog |
+| 0 | Auto weather cycle |
+| R | Restart after mission failure |
+
+The cursor stays visible; there is no click-to-capture or pointer-lock step.
+
+### Touch
+
+- Drag the left joystick to steer.
+- Drag one finger on the sky to steer as well.
+- Hold **FIRE** to shoot.
+- Hold **THR ▲** / **THR ▼** to change throttle.
+
+## Radar
+
+The lower-left radar is player-centered and heading-up. The four rings are 1 km apart
+(1/2/3/4 km). Red triangles are NPC aircraft; amber dots are bullets. The sweep and
+`HDG`/`CONTACTS` readouts make it useful for finding a fight. NPC aircraft have their own
+1.5 km detection radius; a player outside that radius is not fired on.
+
+## Project layout
+
+```text
+Pilot/
+├─ index.html          HUD, overlays, import map
+├─ style.css           HUD, touch controls, responsive layout
+├─ main.js             scene, flight model, weather, AI, combat
+├─ static-server.js    zero-dependency local server
+├─ README.md
+└─ LICENSE
+```
+
+## Runtime notes
+
+- `main.js` is an ES module and imports Three.js through the import map in `index.html`.
+- Clouds are a depth-aware procedural raymarch: the scene is rendered to a color/depth target,
+  the cloud pass reads that color/depth and writes the final sRGB image directly. Cloud types
+  are data-driven descriptors with `hMin`/`hMax` and overlapping ranges (low/mid/high); weather
+  blends their weights rather than switching hard layers. The birth clear pocket and exact
+  empty regions are skipped. Clear, rain and fog weather drive the cloud mix; entering a dense
+  cloud produces a white-out while the HUD stays readable. Lightning is a pooled line/glow
+  effect in rain and has no collision or damage path.
+- The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.
+- The static server binds to `127.0.0.1`; it is intended for local development and play.
+- To use the game offline, download Three.js 0.161.0 and update the import map to your local
+  copy.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).
+
+Copyright 2026 The Endless Flight Authors.
