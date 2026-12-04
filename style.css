@@ -206,6 +206,74 @@ body {
     transition: opacity 0.06s linear;
 }
 
+/* ---------- Settings link ---------- */
+#settings-button {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--hud);
+    background: var(--panel);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12) inset;
+    z-index: 6;
+    transition: color 0.16s, border-color 0.16s, background 0.16s, transform 0.16s;
+}
+
+#settings-button svg {
+    width: 21px;
+    height: 21px;
+    fill: currentColor;
+    opacity: 0.82;
+}
+
+#settings-button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(6, 22, 38, 0.82);
+    transform: rotate(18deg);
+}
+
+#settings-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+/* ---------- Settings link ---------- */
+#settings-button {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    color: var(--hud);
+    background: var(--panel);
+    backdrop-filter: blur(6px);
+    font-size: 21px;
+    line-height: 1;
+    text-decoration: none;
+    z-index: 6;
+    transition: color .16s, border-color .16s, background .16s;
+}
+
+#settings-button:hover,
+#settings-button:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(6, 22, 38, .84);
+    outline: none;
+}
+
 /* ---------- Weather panel ---------- */
 #wx-panel {
     position: fixed;
@@ -568,8 +636,17 @@ body.touch #touch-controls { display: block; }
 
 body.touch #hint { display: none; }
 
+body.touch #settings-button {
+    top: calc(12px + env(safe-area-inset-top));
+    right: calc(12px + env(safe-area-inset-right));
+    width: 38px;
+    height: 38px;
+}
+
+body.touch #settings-button svg { width: 19px; height: 19px; }
+
 body.touch #wx-panel {
-    top: calc(18px + env(safe-area-inset-top));
+    top: calc(64px + env(safe-area-inset-top));
     right: calc(12px + env(safe-area-inset-right));
     bottom: auto;
     padding: 9px 10px;

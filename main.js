@@ -101,6 +101,21 @@ const MAX_PARTICLES = 700;
 const CLOUD_BOX = 9000;
 const USE_VOLUMETRIC_CLOUDS = true;
 
+/* 0–100 visual cloud population; 0 disables clouds and rain lightning. */
+const CLOUD_AMOUNT_KEY = 'pilot.cloudAmount';
+function readCloudAmount() {
+    try {
+        const raw = Number(localStorage.getItem(CLOUD_AMOUNT_KEY));
+        return Number.isFinite(raw) ? clamp(raw, 0, 100) : 100;
+    } catch (_) {
+        return 100;
+    }
+}
+const cloudAmount = readCloudAmount();
+const cloudAmountScale = cloudAmount / 100;
+const cloudCoverageScale = 0.15 + cloudAmountScale * 0.85;
+const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
+
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
 
@@ -771,10 +786,12 @@ const CLOUD_TYPES = [
 let activeCloudTypes = [];
 
 function selectCloudTypes(rain, fog) {
+    if (cloudAmount <= 0) return [];
+    const typeLimit = Math.max(1, Math.min(4, Math.round(1 + cloudAmountScale * 3)));
     const ranked = CLOUD_TYPES.map((type) => ({ type, weight: type.weightFor(rain, fog) }))
         .filter((entry) => entry.weight > 0.015)
         .sort((a, b) => b.weight - a.weight)
-        .slice(0, 4);
+        .slice(0, typeLimit);
     const sum = ranked.reduce((acc, entry) => acc + entry.weight, 0) || 1;
     return ranked.map((entry) => ({ ...entry, weight: entry.weight / sum }));
 }
@@ -1008,7 +1025,7 @@ function createVolumetricCloudSystem() {
                 continue;
             }
             const t = entry.type;
-            a.set(t.hMin, t.hMax, t.coverage, t.density);
+            a.set(t.hMin, t.hMax, t.coverage * cloudCoverageScale, t.density * cloudDensityScale);
             b.set(t.freq, t.stretchXZ, t.stretchY, entry.weight);
             c.set(t.seed.x, t.seed.y, t.seed.z, 0);
         }
@@ -1229,6 +1246,7 @@ function buildBoltGeometry(positions, start, end, forkCount) {
 }
 
 function spawnLightning(forcedKind = null, forcedTypeId = null) {
+    if (cloudAmount <= 0) return null;
     const type = forcedTypeId
         ? CLOUD_TYPES.find((t) => t.id === forcedTypeId)
         : weightedCloudType();
@@ -1294,6 +1312,7 @@ function spawnLightning(forcedKind = null, forcedTypeId = null) {
 }
 
 function updateLightning(dt) {
+    if (cloudAmount <= 0) return;
     lightningState.timer -= dt;
     if (lightningState.timer <= 0) {
         if (weatherState.current === 'rain' && weatherState.rain > 0.45) spawnLightning();
@@ -1755,7 +1774,7 @@ function cursorAxis(value) {
 
 function isInteractiveUi(target) {
     return target instanceof Element &&
-        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls');
+        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls, #settings-button');
 }
 
 function updateMouseCursor(e) {
@@ -3798,6 +3817,7 @@ window.__flightDebug = {
     scene,
     clouds: cloudSets,
     volumetricClouds,
+    cloudAmount,
     get activeCloudTypes() { return activeCloudTypes; },
     lightning: lightningState,
     lightningBolts,

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Settings — Cloud Population</title>
+<style>
+:root{--ink:#e8f5fb;--muted:#8aa8b5;--cyan:#64d8ff;--amber:#ffc46b;--panel:rgba(7,22,32,.86);--line:rgba(119,196,223,.24);--sky:#5b93b8}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;color:var(--ink);font:14px/1.55 "Bahnschrift","DIN Alternate","Segoe UI Variable",sans-serif;background:
+  radial-gradient(1200px 700px at 78% 10%,rgba(51,119,151,.30),transparent 65%),
+  radial-gradient(900px 600px at 8% 100%,rgba(20,55,78,.55),transparent 70%),
+  #041019;}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:
+  linear-gradient(rgba(120,200,225,.055) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(120,200,225,.055) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+a{color:var(--cyan);text-decoration:none;text-underline-offset:4px}
+a:hover{text-decoration:underline}
+.shell{position:relative;width:min(1120px,calc(100% - 48px));margin:0 auto;padding:34px 0 46px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;font:600 11px/1.2 "Consolas",monospace;letter-spacing:.24em;color:var(--muted)}
+.brand b{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--cyan);border-radius:50%;color:var(--cyan);font-size:15px;letter-spacing:0}
+.back{font:11px/1 "Consolas",monospace;letter-spacing:.14em;text-transform:uppercase}
+.layout{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(30px,6vw,82px);align-items:center;padding-top:clamp(34px,7vw,74px)}
+.kicker{font:11px/1 "Consolas",monospace;letter-spacing:.28em;color:var(--amber);margin:0 0 18px}
+h1{font-family:"Bodoni 72","Didot","Iowan Old Style",Georgia,serif;font-weight:400;font-size:clamp(56px,7.6vw,104px);line-height:.87;letter-spacing:-.045em;margin:0}
+h1 em{font-style:italic;color:var(--cyan)}
+.lede{max-width:43ch;color:#b8ccd5;font-size:15px;margin:26px 0 0}
+.lede strong{color:var(--ink);font-weight:600}
+.notes{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:var(--muted);font:11px/1.5 "Consolas",monospace;letter-spacing:.02em}
+.notes li{display:flex;gap:10px}
+.notes li:before{content:"↳";color:var(--cyan)}
+.instrument{position:relative;border:1px solid var(--line);background:linear-gradient(155deg,rgba(13,38,52,.93),rgba(5,16,24,.96));padding:18px;box-shadow:0 28px 80px rgba(0,0,0,.36)}
+.instrument:before,.instrument:after{content:"";position:absolute;width:8px;height:8px;border-color:var(--cyan);border-style:solid;opacity:.8}
+.instrument:before{top:-1px;left:-1px;border-width:1px 0 0 1px}
+.instrument:after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.readout{display:flex;justify-content:space-between;align-items:flex-start;font:10px/1.2 "Consolas",monospace;letter-spacing:.18em;color:var(--muted)}
+.readout strong{display:block;margin-top:7px;color:var(--ink);font-size:22px;letter-spacing:-.04em}
+.preview{position:relative;aspect-ratio:1.25;margin:16px 0 18px;overflow:hidden;border:1px solid rgba(130,210,235,.2);background:
+  linear-gradient(to bottom,rgba(35,91,126,.55),rgba(126,170,190,.42) 56%,rgba(7,22,32,.9) 57%),
+  repeating-linear-gradient(90deg,transparent 0 39px,rgba(120,200,225,.06) 40px),
+  repeating-linear-gradient(0deg,transparent 0 39px,rgba(120,200,225,.06) 40px)}
+.preview:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 25%,rgba(255,246,219,.16),transparent 45%)}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f7fbfd 0 18%,#c8d9e2 48%,rgba(133,164,180,.15) 72%,transparent 74%);filter:blur(7px);opacity:.78;transition:opacity .35s,transform .35s;mix-blend-mode:screen}
+.cloud.c1{width:46%;height:34%;left:3%;top:33%}
+.cloud.c2{width:60%;height:42%;left:27%;top:18%;opacity:.92}
+.cloud.c3{width:38%;height:29%;left:58%;top:31%;opacity:.66}
+.horizon{position:absolute;left:0;right:0;top:57%;height:1px;background:rgba(196,232,244,.55);z-index:2}
+.horizon:after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;border:1px solid var(--cyan);transform:translateX(-50%) rotate(45deg)}
+.control{position:relative;z-index:3}
+.control-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:9px}
+.control label{font:11px/1 "Consolas",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+output#cloud-value{font:400 32px/1 "Bodoni 72","Didot",Georgia,serif;color:var(--cyan)}
+input[type=range]{appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--cyan) var(--fill,100%),rgba(130,185,205,.25) var(--fill,100%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#041019;border:1px solid var(--cyan);box-shadow:0 0 0 4px rgba(100,216,255,.12),0 0 18px rgba(100,216,255,.4)}
+input[type=range]::-moz-range-track{height:2px;background:rgba(130,185,205,.25)}
+input[type=range]::-moz-range-progress{height:2px;background:var(--cyan)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#041019;border:1px solid var(--cyan)}
+input[type=range]:focus-visible{outline:1px solid var(--cyan);outline-offset:6px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.presets button{appearance:none;border:1px solid var(--line);background:rgba(3,14,21,.5);color:#bad1da;padding:8px 10px;font:10px/1 "Consolas",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.presets button:hover,.presets button:focus-visible{border-color:var(--cyan);color:var(--ink);outline:none}
+.presets button[aria-pressed=true]{border-color:var(--cyan);color:#041019;background:var(--cyan)}
+.status{display:flex;justify-content:space-between;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font:10px/1.4 "Consolas",monospace;letter-spacing:.1em;color:var(--muted)}
+#status{color:var(--cyan)}
+.return{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:12px 16px;border:1px solid var(--cyan);font:11px/1 "Consolas",monospace;letter-spacing:.14em;text-transform:uppercase;transition:background .15s,color .15s}
+.return:hover{background:var(--cyan);color:#041019;text-decoration:none}
+.foot{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:16px;font:10px/1.5 "Consolas",monospace;letter-spacing:.12em;color:#607d8a}
+@media(max-width:820px){.layout{grid-template-columns:1fr;gap:36px}.instrument{order:-1}.shell{width:min(100% - 28px,600px);padding-top:20px}h1{font-size:clamp(48px,15vw,82px)}.lede{margin-top:18px}.notes{margin-top:22px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><b>⚙</b><span>ENDLESS FLIGHT<br>FLIGHT SYSTEMS</span></div>
+    <a class="back" href="index.html">← Flight deck</a>
+  </header>
+
+  <main class="layout">
+    <section>
+      <p class="kicker">ATMOSPHERIC CONTROL</p>
+      <h1>Cloud<br><em>population</em></h1>
+      <p class="lede">Choose how much of the sky belongs to weather. <strong>Zero clears the cloud field completely</strong>; higher values fill more altitude bands and denser decks.</p>
+      <ul class="notes">
+        <li>Applies to the volumetric cloud field and rain lightning.</li>
+        <li>Presets are saved locally and apply on the next flight load.</li>
+        <li>Flight model, radar and combat are unchanged.</li>
+      </ul>
+    </section>
+
+    <section class="instrument" aria-labelledby="control-title">
+      <div class="readout">
+        <div><span>FIELD LOAD</span><strong id="field-load">100%</strong></div>
+        <div style="text-align:right"><span>LIGHTNING</span><strong id="storm-state">ARMED</strong></div>
+      </div>
+      <div class="preview" aria-hidden="true">
+        <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+        <div class="horizon"></div>
+      </div>
+      <div class="control">
+        <div class="control-head">
+          <label id="control-title" for="cloud-amount">Cloud population</label>
+          <output id="cloud-value" for="cloud-amount">100%</output>
+        </div>
+        <input id="cloud-amount" type="range" min="0" max="100" step="5" value="100">
+        <div class="presets" role="group" aria-label="Cloud presets">
+          <button type="button" data-amount="0">No clouds</button>
+          <button type="button" data-amount="25">Sparse</button>
+          <button type="button" data-amount="50">Light</button>
+          <button type="button" data-amount="75">Balanced</button>
+          <button type="button" data-amount="100">Full</button>
+        </div>
+        <div class="status"><span id="status" role="status" aria-live="polite">READY</span><span>KEY · PILOT.CLOUDAMOUNT</span></div>
+        <a class="return" href="index.html">Return to flight <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><span>LOCAL SETTING · NO NETWORK REQUIRED</span><span>ENDLESS FLIGHT / WEATHER SYSTEM</span></footer>
+</div>
+<script>
+const KEY='pilot.cloudAmount';
+const range=document.getElementById('cloud-amount');
+const out=document.getElementById('cloud-value');
+const load=document.getElementById('field-load');
+const storm=document.getElementById('storm-state');
+const status=document.getElementById('status');
+const preview=document.querySelector('.preview');
+const buttons=[...document.querySelectorAll('[data-amount]')];
+let statusTimer=0;
+function render(value){
+  const amount=Math.max(0,Math.min(100,Math.round(Number(value)||0)));
+  range.value=String(amount);
+  out.textContent=amount+'%';
+  load.textContent=amount+'%';
+  range.style.setProperty('--fill',amount+'%');
+  storm.textContent=amount===0?'QUIET':'ARMED';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.amount)===amount)));
+  const clouds=[...preview.querySelectorAll('.cloud')];
+  clouds.forEach((cloud,i)=>{
+    const lit=Math.max(0,Math.min(1,(amount-i*13)/88));
+    cloud.style.opacity=String(amount===0?0:(0.18+lit*0.78));
+    cloud.style.transform='translateY('+Math.round((1-lit)*13)+'px) scale('+(0.82+lit*0.25)+')';
+  });
+}
+function save(value){
+  render(value);
+  try{localStorage.setItem(KEY,String(Math.round(Number(range.value))));status.textContent='SAVED · '+range.value+'%';}
+  catch(_){status.textContent='STORAGE UNAVAILABLE';}
+  clearTimeout(statusTimer);statusTimer=setTimeout(()=>{status.textContent='READY';},2200);
+}
+let stored=100;
+try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved))stored=Math.max(0,Math.min(100,Math.round(saved)));}catch(_){}
+render(stored);
+range.addEventListener('input',()=>save(range.value));
+buttons.forEach(b=>b.addEventListener('click',()=>save(Number(b.dataset.amount))));
+</script>
+</body>
+</html>

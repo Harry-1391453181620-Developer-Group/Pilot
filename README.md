@@ -52,6 +52,11 @@ speed, altitude, and health while weather and daylight change around you.
   fighters have a 1.5 km radar and only fire when the player is detected.
 - **HUD and feedback** — speed, altitude, throttle, HP, kills, weather, time, hit markers,
   damage vignette, health bars, and a restart screen.
+- **Flight settings** — a gear button in the top-right opens a separate settings page. The
+  cloud-population slider runs from 0–100% (plus No clouds/Sparse/Light/Balanced/Full presets),
+  persists in `localStorage`, and is applied on the next flight load. At 0% the volumetric
+  field and rain lightning are disabled; density, coverage and active cloud-type count scale
+  with the value. Flight, radar and combat settings are unaffected.
 - **Desktop and touch controls** — keyboard fallback plus touch joystick, throttle buttons,
   fire button, and one-finger canvas steering.
 
@@ -124,13 +129,25 @@ The lower-left radar is player-centered and heading-up. The four rings are 1 km 
 
 ```text
 Pilot/
-├─ index.html          HUD, overlays, import map
-├─ style.css           HUD, touch controls, responsive layout
-├─ main.js             scene, flight model, weather, AI, combat
+├─ index.html          HUD, overlays, import map, settings button
+├─ settings.html       cloud-population settings page
+├─ style.css           HUD, settings button, touch controls, responsive layout
+├─ main.js             scene, flight model, weather, clouds, AI, combat, radar
 ├─ static-server.js    zero-dependency local server
 ├─ README.md
 └─ LICENSE
 ```
+
+## Flight settings
+
+Use the gear button in the top-right of the flight view (or open `/settings.html`) to choose the
+cloud population. The setting is stored under `pilot.cloudAmount` in browser localStorage and is
+read when the game loads.
+
+- **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
+- **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
+  active cloud types. The current build uses one to four types depending on the value.
+- The setting never changes flight physics, radar ranges, weapons, HP or controls.
 
 ## Runtime notes
 
