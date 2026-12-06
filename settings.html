@@ -161,8 +161,12 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           <span class="threat-body"><b>Easy</b><small>Readable turns, short breaks, 400–850 m standoff.</small></span>
         </label>
         <label class="threat-card">
+          <input type="radio" name="difficulty" value="medium">
+          <span class="threat-body"><b>Medium</b><small>Close to Hard, with slower turns and gentler evasions. No chase state.</small></span>
+        </label>
+        <label class="threat-card">
           <input type="radio" name="difficulty" value="hard">
-          <span class="threat-body"><b>Hard</b><small>Original aggressive fighters. Wider evasions, no readability leash.</small></span>
+          <span class="threat-body"><b>Hard</b><small>Aggressive fighters. Faster reversals than Medium, below Extreme.</small></span>
         </label>
         <label class="threat-card">
           <input type="radio" name="difficulty" value="extreme">
@@ -196,7 +200,7 @@ const threatValue=document.getElementById('threat-value');
 let statusTimer=0;
 
 function normaliseDifficulty(value){
-  return value==='hard'||value==='extreme'?value:'easy';
+  return value==='medium'||value==='hard'||value==='extreme'?value:'easy';
 }
 function setStatus(text){
   status.textContent=text;

@@ -41,13 +41,14 @@ const DIFFICULTY_KEY = 'pilot.difficulty';
 function readDifficulty() {
     try {
         const saved = localStorage.getItem(DIFFICULTY_KEY);
-        if (saved === 'hard' || saved === 'extreme') return saved;
+        if (saved === 'medium' || saved === 'hard' || saved === 'extreme') return saved;
         return 'easy';
     } catch (_) {
         return 'easy';
     }
 }
 const difficulty = readDifficulty();
+const mediumDifficulty = difficulty === 'medium';
 const hardDifficulty = difficulty !== 'easy';
 const extremeDifficulty = difficulty === 'extreme';
 
@@ -125,18 +126,18 @@ const NPC_GUN_SPEED = 800;
 const NPC_GUN_DAMAGE = 25;
 const NPC_GUN_LIFE = 2.6;
 const NPC_GUN_INTERVAL = extremeDifficulty ? 0.25 : 0.5; /* one gun; 4/s in extreme */
-/* Aggressive profile agility (Hard baseline, Extreme higher). */
-const NPC_TURN_ATTACK = extremeDifficulty ? 2.40 : 1.90;
-const NPC_TURN_BREAK = extremeDifficulty ? 3.20 : 2.70;
-const NPC_TURN_ORBIT = extremeDifficulty ? 2.00 : 1.70;
-const NPC_TURN_REENGAGE = extremeDifficulty ? 2.50 : 2.00;
-const NPC_HARD_WEAVE_ATTACK = extremeDifficulty ? 0.18 : 0.16;
-const NPC_HARD_WEAVE_BREAK = extremeDifficulty ? 0.68 : 0.58;
-const NPC_HARD_WEAVE_ORBIT = extremeDifficulty ? 0.62 : 0.55;
-const NPC_HARD_WEAVE_REENGAGE = extremeDifficulty ? 0.14 : 0.12;
-const NPC_HARD_SPEED_RESPONSE = extremeDifficulty ? 2.00 : 1.50;
-const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : 1.15;
-const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : 0.95;
+/* Aggressive profile agility: Medium < Hard < Extreme. */
+const NPC_TURN_ATTACK = extremeDifficulty ? 2.40 : (difficulty === 'hard' ? 2.05 : 1.45);
+const NPC_TURN_BREAK = extremeDifficulty ? 3.20 : (difficulty === 'hard' ? 2.85 : 2.05);
+const NPC_TURN_ORBIT = extremeDifficulty ? 2.00 : (difficulty === 'hard' ? 1.80 : 1.25);
+const NPC_TURN_REENGAGE = extremeDifficulty ? 2.50 : (difficulty === 'hard' ? 2.15 : 1.55);
+const NPC_HARD_WEAVE_ATTACK = extremeDifficulty ? 0.18 : (difficulty === 'hard' ? 0.16 : 0.10);
+const NPC_HARD_WEAVE_BREAK = extremeDifficulty ? 0.68 : (difficulty === 'hard' ? 0.58 : 0.32);
+const NPC_HARD_WEAVE_ORBIT = extremeDifficulty ? 0.62 : (difficulty === 'hard' ? 0.55 : 0.30);
+const NPC_HARD_WEAVE_REENGAGE = extremeDifficulty ? 0.14 : (difficulty === 'hard' ? 0.12 : 0.07);
+const NPC_HARD_SPEED_RESPONSE = extremeDifficulty ? 2.00 : (difficulty === 'hard' ? 1.70 : 1.05);
+const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : (difficulty === 'hard' ? 1.22 : 0.85);
+const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : (difficulty === 'hard' ? 0.96 : 0.72);
 const NPC_BULLET_COUNT = 240;
 const PLAYER_BULLET_COUNT = 480;
 const MAX_PARTICLES = 700;
@@ -2260,11 +2261,17 @@ function npcStateDuration(state) {
         if (state === 'orbit') return rand(1.5, 3.0);
         return rand(1.0, 1.8);
     }
-    if (hardDifficulty) {
-        if (state === 'attack') return rand(3.5, 5.0);
-        if (state === 'break') return rand(2.0, 3.5);
-        if (state === 'orbit') return rand(2.0, 4.0);
-        return rand(1.5, 2.5);
+    if (difficulty === 'hard') {
+        if (state === 'attack') return rand(4.0, 5.5);
+        if (state === 'break') return rand(1.8, 3.0);
+        if (state === 'orbit') return rand(1.8, 3.4);
+        return rand(1.2, 2.0);
+    }
+    if (mediumDifficulty) {
+        if (state === 'attack') return rand(4.5, 6.5);
+        if (state === 'break') return rand(1.5, 2.5);
+        if (state === 'orbit') return rand(1.8, 3.0);
+        return rand(1.1, 1.8);
     }
     if (state === 'attack') return rand(5.5, 7.5);
     if (state === 'break') return rand(1.0, 1.6);
@@ -2680,8 +2687,9 @@ function updateNpcs(dt) {
             }
         }
 
-        if (dist < (hardDifficulty ? 210 : 420) && npc.aiState !== 'break') {
-            /* Simple mode escapes early; hard mode uses the original 210 m trigger. */
+        const closeTrigger = difficulty === 'easy' ? 420 : (mediumDifficulty ? 300 : 210);
+        if (dist < closeTrigger && npc.aiState !== 'break') {
+            /* Easy escapes early; Medium is less abrupt than Hard/Extreme. */
             setNpcState(npc, 'break');
         } else if (npc.aiState === 'reengage' && dist < 900) {
             setNpcState(npc, 'attack');
@@ -4060,6 +4068,7 @@ window.__flightDebug = {
     lightningGlows,
     spawnLightning,
     difficulty,
+    mediumDifficulty,
     hardDifficulty,
     extremeDifficulty,
     keys,

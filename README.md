@@ -53,8 +53,8 @@ speed, altitude, and health while weather and daylight change around you.
   10–14° vertical); beyond 750 m it is free to manoeuvre normally instead of being pinned to
   the player's heading. A soft distance floor prevents close head-on overruns.
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
-  ticks: +5 HP each. (Extreme NPCs also use the player's +5 rate; Easy and Hard NPCs use
-  +1.) Extreme raises the player's full HP to 1200.
+  ticks: +5 HP each. (Extreme NPCs also use the player's +5 rate; Easy, Medium and Hard NPCs
+  use +1.) Extreme raises the player's full HP to 1200.
 - **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire
   and smoke while shedding debris. Ground impact triggers a shockwave, debris burst, screen
   flash and camera shake before the restart screen appears.
@@ -68,10 +68,11 @@ speed, altitude, and health while weather and daylight change around you.
   persists in `localStorage`, and is applied on the next flight load. At 0% the volumetric
   field and rain lightning are disabled; density, coverage and active cloud-type count scale
   with the value. The same page has a neutral two-panel **Threat profile**: Easy is the
-  current readable duel AI; Hard restores the original aggressive fighters (faster turns,
-  wider evasions, no readability leash); Extreme adds a fourth fighter, 700 km/h ceiling,
-  four shots per second and +5 NPC regen, and raises the player to 1200 HP. Only Easy uses
-  the `chased`/close-jink state. Flight, radar and weather settings are unaffected.
+  readable duel AI; Medium is close to Hard with slower turns and gentler evasions; Hard is
+  more aggressive than Medium but below Extreme (faster turns, wider evasions, no readability
+  leash); Extreme adds a fourth fighter, 700 km/h ceiling, four shots per second and +5 NPC
+  regen, and raises the player to 1200 HP. Only Easy uses the `chased`/close-jink state.
+  Flight, radar and weather settings are unaffected.
 - **Desktop and touch controls** — keyboard fallback plus touch joystick, throttle buttons,
   fire button, and one-finger canvas steering.
 
@@ -159,14 +160,15 @@ Use the gear button in the top-right of the flight view (or open `/settings.html
 cloud population. The setting is stored under `pilot.cloudAmount` in browser localStorage and is
 read when the game loads.
 
-The same page's **Threat profile** stores `pilot.difficulty` (`easy`, `hard`, or `extreme`;
-legacy `simple` migrates to easy). Easy is the current balanced duel AI; Hard restores the
-original aggressive NPC behaviour — faster turn rates, wide evasions, shorter state durations
-and no forward-view/standoff readability constraints. Extreme adds a fourth fighter, a
-700 km/h ceiling, four shots per second, +5 NPC regeneration per game minute, and 1200 player
-HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load;
-  if the flight page is restored from the browser's back/forward cache after a settings change,
-  it detects the mismatch and reloads so the new HP/difficulty takes effect.
+The same page's **Threat profile** stores `pilot.difficulty` (`easy`, `medium`, `hard`, or
+`extreme`; legacy `simple` migrates to easy). Easy is the current balanced duel AI. Medium is
+close to Hard with slower turns and gentler evasions, and Hard is the aggressive profile between
+Medium and Extreme — faster reversals and shorter states, with no forward-view/standoff
+readability constraints. Extreme adds a fourth fighter, a 700 km/h ceiling, four shots per
+second, +5 NPC regeneration per game minute, and 1200 player HP; only Easy uses the
+`chased`/close-jink state. The profile is read on the next flight load; if the flight page is
+restored from the browser's back/forward cache after a settings change, it detects the mismatch
+and reloads so the new HP/difficulty takes effect.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
