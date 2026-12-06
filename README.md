@@ -47,6 +47,7 @@ speed, altitude, and health while weather and daylight change around you.
   flying through the player, and steer back into the forward view rather than teleporting.
   Chase state also requires the NPC ahead and not perpendicular to the player's heading;
   same-direction and opposite-direction passes both count, a pure sideways cross does not.
+  Once established, the NPC uses a slightly wider periodic jink while staying in view.
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
   ticks: +5 HP and +1 HP respectively.
 - **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire

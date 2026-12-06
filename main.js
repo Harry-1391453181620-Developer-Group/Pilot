@@ -45,7 +45,7 @@ const WEATHER_LABEL = { clear: 'CLEAR', rain: 'RAIN', fog: 'FOG' };
 
 const G = 9.8;
 const START_ALT = 1200;
-const START_SPEED_KMH = 500;
+const START_SPEED_KMH = 300;
 const MIN_SPEED_KMH = 0;
 const MAX_SPEED_KMH = 1000;
 const BOOST_SPEED_KMH = 3000;
@@ -94,6 +94,7 @@ const NPC_ATTACK_WEAVE = 0.008;
 const NPC_BREAK_WEAVE = 0.015;
 const NPC_ORBIT_WEAVE = 0.02;
 const NPC_REENGAGE_WEAVE = 0.008;
+const NPC_CHASE_WEAVE = 0.05;   /* visible but still readable jink while chased */
 const NPC_SPEED_RESPONSE = 0.35;
 const NPC_BANK_FACTOR = 0.35;
 const NPC_BANK_MAX = 0.25;
@@ -2645,7 +2646,8 @@ function updateNpcs(dt) {
             /* While being chased, bias the run along the player's flight
                direction instead of cutting across the camera. */
             if (chased) _npcDesired.addScaledVector(_forward, 0.55);
-            weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * NPC_ATTACK_WEAVE;
+            weave = Math.sin(elapsed * 1.8 + npc.index * 1.7)
+                * (chased ? 0.022 : NPC_ATTACK_WEAVE);
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_ATTACK_SPEED;
             turnRate = NPC_ATTACK_TURN;
@@ -2654,7 +2656,9 @@ function updateNpcs(dt) {
                 /* Fly roughly parallel to the player and let the small jink
                    do the evading; never turn broadside out of view. */
                 _npcDesired.copy(_forward)
-                    .addScaledVector(_npcScreenRight, npc.evadeDir * 0.06);
+                    .addScaledVector(_npcScreenRight,
+                        npc.evadeDir * 0.06
+                        + Math.sin(elapsed * 0.9 + npc.index) * NPC_CHASE_WEAVE);
                 targetSpeed = NPC_MAX_SPEED;
                 turnRate = 0.50;
             } else {
@@ -2670,7 +2674,9 @@ function updateNpcs(dt) {
         } else if (npc.aiState === 'orbit') {
             if (chased) {
                 _npcDesired.copy(_forward)
-                    .addScaledVector(_npcScreenRight, npc.orbitDir * 0.08);
+                    .addScaledVector(_npcScreenRight,
+                        npc.orbitDir * 0.08
+                        + Math.sin(elapsed * 0.8 + npc.index) * NPC_CHASE_WEAVE);
                 targetSpeed = NPC_MAX_SPEED;
                 turnRate = 0.50;
             } else {
@@ -2686,7 +2692,8 @@ function updateNpcs(dt) {
             const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
             _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
             if (chased) _npcDesired.addScaledVector(_forward, 0.45);
-            weave = Math.sin(elapsed * 1.4 + npc.index) * NPC_REENGAGE_WEAVE;
+            weave = Math.sin(elapsed * 1.4 + npc.index)
+                * (chased ? 0.016 : NPC_REENGAGE_WEAVE);
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_REENGAGE_SPEED;
             turnRate = NPC_REENGAGE_TURN;
