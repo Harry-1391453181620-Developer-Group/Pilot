@@ -2600,7 +2600,9 @@ function updateNpcs(dt) {
              either the same way or head-on (abs() treats 0° and 180° alike);
            - a pure sideways cross does not count as being chased. */
         const headingDot = _forward.dot(npc.dir);
-        const parallelHeading = Math.abs(headingDot) > 0.05;
+        /* Any non-perpendicular heading qualifies. abs() makes same-direction
+           (+1) and opposite-direction (-1) equivalent. */
+        const parallelHeading = Math.abs(headingDot) > 1e-6;
         const chased = forwardDot > 0.0 && dist < 3000
             && state.speed > 50 && parallelHeading;
         npc.chased = chased;
