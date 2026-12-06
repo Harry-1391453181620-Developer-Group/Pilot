@@ -90,10 +90,10 @@ const NPC_ATTACK_TURN = 0.70;
 const NPC_BREAK_TURN = 0.45;
 const NPC_ORBIT_TURN = 0.35;
 const NPC_REENGAGE_TURN = 0.60;
-const NPC_ATTACK_WEAVE = 0.02;
-const NPC_BREAK_WEAVE = 0.06;
-const NPC_ORBIT_WEAVE = 0.09;
-const NPC_REENGAGE_WEAVE = 0.02;
+const NPC_ATTACK_WEAVE = 0.008;
+const NPC_BREAK_WEAVE = 0.015;
+const NPC_ORBIT_WEAVE = 0.02;
+const NPC_REENGAGE_WEAVE = 0.008;
 const NPC_SPEED_RESPONSE = 0.35;
 const NPC_BANK_FACTOR = 0.35;
 const NPC_BANK_MAX = 0.25;
@@ -2241,7 +2241,6 @@ function resetNpcCombat(npc, initial) {
     npc.gunFlashTime = 0;
     npc.radarContacts = 0;
     npc.radarPlayer = false;
-    npc.offscreenTimer = 0;
     if (npc.gunFlash) npc.gunFlash.visible = false;
 }
 
@@ -2590,29 +2589,12 @@ function updateNpcs(dt) {
         if (_npcScreenRight.lengthSq() < 1e-6) _npcScreenRight.set(1, 0, 0);
         _npcScreenRight.normalize();
 
-        /* Arcade safety: if a slower NPC trails out of the forward view for
-           too long, bring it back as a fresh pass instead of letting it
-           disappear behind the player. Lateral offset must be measured
-           against the player's forward axis, not the line-of-sight side. */
+        /* The NPC is never teleported. Lateral offset is measured against the
+           player's forward axis so the steering can keep it in the forward
+           view; corrections are applied through heading, not position. */
         const lateral = _npcAway.dot(_npcScreenRight) * dist;
         const forwardDot = _forward.dot(_npcAway);
-        npc.offscreenTimer = (forwardDot < 0.18 || Math.abs(lateral) > 430 || dist > 1700)
-            ? (npc.offscreenTimer || 0) + dt
-            : 0;
-        if (npc.offscreenTimer > 2.0) {
-            const passDist = rand(620, 900);
-            const passSide = rand(-220, 220);
-            npc.group.position.copy(aircraft.position)
-                .addScaledVector(_forward, passDist)
-                .addScaledVector(_npcScreenRight, passSide);
-            npc.group.position.y = clamp(npc.group.position.y, 250, 2600);
-            npc.dir.copy(aircraft.position).sub(npc.group.position).normalize();
-            npc.speed = NPC_ATTACK_SPEED;
-            npc.aiState = 'reengage';
-            npc.stateTimer = rand(1.0, 1.5);
-            npc.offscreenTimer = 0;
-            npc.bank = 0;
-        }
+        const chased = forwardDot > 0.18 && dist < 1800 && state.speed > 80;
 
         /* The states cycle independently: attack → break → orbit → re-engage. */
         npc.stateTimer -= dt;
@@ -2649,30 +2631,50 @@ function updateNpcs(dt) {
 
         if (npc.aiState === 'attack') {
             _npcDesired.copy(_npcToPlayer).multiplyScalar(radial);
+            /* While being chased, bias the run along the player's flight
+               direction instead of cutting across the camera. */
+            if (chased) _npcDesired.addScaledVector(_forward, 0.55);
             weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * NPC_ATTACK_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_ATTACK_SPEED;
             turnRate = NPC_ATTACK_TURN;
         } else if (npc.aiState === 'break') {
-            /* Short escape only when close; otherwise a tiny jink in place. */
-            const escape = dist < 500 ? 0.85 : 0.25;
-            _npcDesired.copy(_npcAway).multiplyScalar(escape)
-                .addScaledVector(_npcToPlayer, 0.15)
-                .addScaledVector(_npcSide, npc.evadeDir * NPC_BREAK_WEAVE);
+            if (chased) {
+                /* Fly roughly parallel to the player and let the small jink
+                   do the evading; never turn broadside out of view. */
+                _npcDesired.copy(_forward)
+                    .addScaledVector(_npcScreenRight, npc.evadeDir * 0.06);
+                targetSpeed = NPC_MAX_SPEED;
+                turnRate = 0.50;
+            } else {
+                /* Short escape only when close; otherwise a tiny jink in place. */
+                const escape = dist < 500 ? 0.85 : 0.25;
+                _npcDesired.copy(_npcAway).multiplyScalar(escape)
+                    .addScaledVector(_npcToPlayer, 0.15)
+                    .addScaledVector(_npcSide, npc.evadeDir * NPC_BREAK_WEAVE);
+                targetSpeed = NPC_BREAK_SPEED;
+                turnRate = NPC_BREAK_TURN;
+            }
             weave = npc.evadeDir * NPC_BREAK_WEAVE;
-            targetSpeed = NPC_BREAK_SPEED;
-            turnRate = NPC_BREAK_TURN;
         } else if (npc.aiState === 'orbit') {
-            /* Hold the ring instead of sweeping across the screen. */
-            _npcDesired.copy(_npcToPlayer).multiplyScalar(radial)
-                .addScaledVector(_npcSide, npc.orbitDir * 0.26);
-            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.03;
+            if (chased) {
+                _npcDesired.copy(_forward)
+                    .addScaledVector(_npcScreenRight, npc.orbitDir * 0.08);
+                targetSpeed = NPC_MAX_SPEED;
+                turnRate = 0.50;
+            } else {
+                /* Hold the ring instead of sweeping across the screen. */
+                _npcDesired.copy(_npcToPlayer).multiplyScalar(radial)
+                    .addScaledVector(_npcSide, npc.orbitDir * 0.26);
+                targetSpeed = NPC_ORBIT_SPEED;
+                turnRate = NPC_ORBIT_TURN;
+            }
+            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.02;
             weave = npc.orbitDir * NPC_ORBIT_WEAVE;
-            targetSpeed = NPC_ORBIT_SPEED;
-            turnRate = NPC_ORBIT_TURN;
         } else {
             const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
             _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
+            if (chased) _npcDesired.addScaledVector(_forward, 0.45);
             weave = Math.sin(elapsed * 1.4 + npc.index) * NPC_REENGAGE_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_REENGAGE_SPEED;
