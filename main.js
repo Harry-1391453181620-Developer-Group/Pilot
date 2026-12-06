@@ -86,20 +86,20 @@ const NPC_ATTACK_SPEED = 500 * KMH;
 const NPC_BREAK_SPEED = 540 * KMH;
 const NPC_ORBIT_SPEED = 510 * KMH;
 const NPC_REENGAGE_SPEED = 520 * KMH;
-const NPC_ATTACK_TURN = 0.70;
-const NPC_BREAK_TURN = 0.45;
-const NPC_ORBIT_TURN = 0.35;
-const NPC_REENGAGE_TURN = 0.60;
-const NPC_ATTACK_WEAVE = 0.008;
-const NPC_BREAK_WEAVE = 0.015;
-const NPC_ORBIT_WEAVE = 0.02;
-const NPC_REENGAGE_WEAVE = 0.008;
+const NPC_ATTACK_TURN = 1.15;
+const NPC_BREAK_TURN = 0.85;
+const NPC_ORBIT_TURN = 0.70;
+const NPC_REENGAGE_TURN = 1.00;
+const NPC_ATTACK_WEAVE = 0.03;
+const NPC_BREAK_WEAVE = 0.08;
+const NPC_ORBIT_WEAVE = 0.10;
+const NPC_REENGAGE_WEAVE = 0.025;
 const NPC_CHASE_WEAVE = 1.0;       /* near (<750 m) lateral component, ≈57° */
 const NPC_CHASE_WEAVE_Y = 0.30;    /* near (<750 m) vertical component, ≈17° */
 /* Combined near-field peak ≈45–70° off the player's heading, in 3D. */
-const NPC_SPEED_RESPONSE = 0.35;
-const NPC_BANK_FACTOR = 0.35;
-const NPC_BANK_MAX = 0.25;
+const NPC_SPEED_RESPONSE = 0.60;
+const NPC_BANK_FACTOR = 0.55;
+const NPC_BANK_MAX = 0.45;
 const NPC_FIRE_RANGE_MIN = 180;
 const NPC_FIRE_RANGE_MAX = 1000;
 const NPC_AIM_DOT = 0.968;
@@ -2216,10 +2216,10 @@ const _npcShotDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
-    if (state === 'attack') return rand(7.0, 10.0);
-    if (state === 'break') return rand(0.8, 1.2);
-    if (state === 'orbit') return rand(1.2, 1.8);
-    return rand(1.0, 1.5);
+    if (state === 'attack') return rand(5.5, 7.5);
+    if (state === 'break') return rand(1.0, 1.6);
+    if (state === 'orbit') return rand(1.5, 2.5);
+    return rand(0.7, 1.2);
 }
 
 function setNpcState(npc, state) {
@@ -2737,7 +2737,7 @@ function updateNpcs(dt) {
                 .addScaledVector(_npcScreenRight, swing * NPC_CHASE_WEAVE)
                 .addScaledVector(WORLD_UP, swingY * NPC_CHASE_WEAVE_Y);
             targetSpeed = NPC_MAX_SPEED;
-            turnRate = Math.max(turnRate, 0.55);
+            turnRate = Math.max(turnRate, 0.85);
         }
 
         /* Hold the duel inside 400–850 m. This is steering only (no snaps):

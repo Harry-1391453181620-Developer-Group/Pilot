@@ -41,10 +41,10 @@ speed, altitude, and health while weather and daylight change around you.
   30 damage per hit.
 - **NPC duel fighters** — three randomly spawned fighters with distinct liveries, 250 HP, one
   gun, 25 damage per hit, and a maximum of two shots per second. They cycle between attack,
-  break, orbit, and re-engage instead of simply chasing or fleeing. Their turns, break weave,
-  bank and speed changes are deliberately limited so they remain readable targets rather than
-  constant evasive acrobats. They fight in a 400–850 m standoff band, break early instead of
-  flying through the player, and steer back into the forward view rather than teleporting.
+  break, orbit, and re-engage instead of simply chasing or fleeing. After the playability pass
+  their agility was raised again: turn rates .70–1.15, bank up to .45 rad and speed response
+  .60, so they are challenging without snapping direction. They fight in a 400–850 m standoff
+  band, break early instead of flying through the player, and never teleport.
   Chase state also requires the NPC ahead and not perpendicular to the player's heading;
   same-direction and opposite-direction passes both count, a pure sideways cross does not.
   Inside 750 m a chased NPC uses a wide 3-D jink of roughly 45–70° (about 57° lateral plus
