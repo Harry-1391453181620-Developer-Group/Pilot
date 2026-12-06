@@ -6,84 +6,99 @@
 <meta name="theme-color" content="#041019">
 <title>Flight Settings — Atmosphere &amp; Difficulty</title>
 <style>
-:root{--ink:#e8f5fb;--muted:#8aa8b5;--cyan:#64d8ff;--amber:#ffc46b;--panel:rgba(7,22,32,.86);--line:rgba(119,196,223,.24);--sky:#5b93b8;color-scheme:dark}
+:root{
+  --ink:#e8f5fb;--muted:#8aa8b5;--cyan:#64d8ff;--amber:#ffc46b;
+  --panel:rgba(7,22,32,.82);--line:rgba(119,196,223,.22);--line-strong:rgba(119,196,223,.36);
+  --sky:#5b93b8;color-scheme:dark;
+  --space-1:6px;--space-2:10px;--space-3:16px;--space-4:24px;--space-5:34px;
+}
 *{box-sizing:border-box}
 html,body{min-height:100%}
-body{margin:0;color:var(--ink);font:14px/1.55 "Bahnschrift","DIN Alternate","Segoe UI Variable",sans-serif;background:
-  radial-gradient(1200px 700px at 78% 10%,rgba(51,119,151,.30),transparent 65%),
-  radial-gradient(900px 600px at 8% 100%,rgba(20,55,78,.55),transparent 70%),
-  #041019;}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:
-  linear-gradient(rgba(120,200,225,.055) 1px,transparent 1px),
-  linear-gradient(90deg,rgba(120,200,225,.055) 1px,transparent 1px);
-  background-size:48px 48px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+body{
+  margin:0;color:var(--ink);
+  font:14px/1.55 "Bahnschrift","DIN Alternate","Segoe UI Variable",sans-serif;
+  background:
+    radial-gradient(1100px 680px at 78% 0%,rgba(51,119,151,.24),transparent 65%),
+    radial-gradient(780px 620px at 5% 100%,rgba(20,55,78,.45),transparent 70%),
+    #041019;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;
+  background-image:
+    linear-gradient(rgba(120,200,225,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(120,200,225,.05) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:linear-gradient(to bottom,#000,transparent 88%);
+}
 a{color:var(--cyan);text-decoration:none;text-underline-offset:4px}
 a:hover{text-decoration:underline}
-.shell{position:relative;width:min(1120px,calc(100% - 48px));margin:0 auto;padding:34px 0 46px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:18px}
-.brand{display:flex;align-items:center;gap:12px;font:600 11px/1.2 "Consolas",monospace;letter-spacing:.24em;color:var(--muted)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.shell{position:relative;width:min(1080px,calc(100% - 44px));margin:0 auto;padding:32px 0 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:12px;font:600 11px/1.2 "Consolas",monospace;letter-spacing:.22em;color:var(--muted)}
 .brand b{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--cyan);border-radius:50%;color:var(--cyan);font-size:15px;letter-spacing:0}
 .back{font:11px/1 "Consolas",monospace;letter-spacing:.14em;text-transform:uppercase}
-.layout{display:grid;grid-template-columns:1.02fr .98fr;gap:clamp(30px,6vw,82px);align-items:center;padding-top:clamp(34px,7vw,74px)}
-.kicker{font:11px/1 "Consolas",monospace;letter-spacing:.28em;color:var(--amber);margin:0 0 18px}
-h1{font-family:"Bodoni 72","Didot","Iowan Old Style",Georgia,serif;font-weight:400;font-size:clamp(56px,7.6vw,104px);line-height:.87;letter-spacing:-.045em;margin:0}
+.intro{padding:var(--space-5) 0 var(--space-4);max-width:68ch}
+.kicker{font:11px/1 "Consolas",monospace;letter-spacing:.26em;color:var(--amber);margin:0 0 14px}
+h1{font-family:"Bodoni 72","Didot","Iowan Old Style",Georgia,serif;font-weight:400;font-size:clamp(40px,6vw,70px);line-height:.92;letter-spacing:-.04em;margin:0}
 h1 em{font-style:italic;color:var(--cyan)}
-.lede{max-width:43ch;color:#b8ccd5;font-size:15px;margin:26px 0 0}
+.lede{max-width:58ch;color:#b8ccd5;font-size:14px;margin:16px 0 0}
 .lede strong{color:var(--ink);font-weight:600}
-.notes{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:10px;color:var(--muted);font:11px/1.5 "Consolas",monospace;letter-spacing:.02em}
-.notes li{display:flex;gap:10px}
-.notes li:before{content:"↳";color:var(--cyan)}
-.instrument{position:relative;border:1px solid var(--line);background:linear-gradient(155deg,rgba(13,38,52,.93),rgba(5,16,24,.96));padding:18px;box-shadow:0 28px 80px rgba(0,0,0,.36)}
-.instrument:before,.instrument:after{content:"";position:absolute;width:8px;height:8px;border-color:var(--cyan);border-style:solid;opacity:.8}
-.instrument:before{top:-1px;left:-1px;border-width:1px 0 0 1px}
-.instrument:after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
-.readout{display:flex;justify-content:space-between;align-items:flex-start;font:10px/1.2 "Consolas",monospace;letter-spacing:.18em;color:var(--muted)}
-.readout strong{display:block;margin-top:7px;color:var(--ink);font-size:22px;letter-spacing:-.04em}
-.preview{position:relative;aspect-ratio:1.25;margin:16px 0 18px;overflow:hidden;border:1px solid rgba(130,210,235,.2);background:
-  linear-gradient(to bottom,rgba(35,91,126,.55),rgba(126,170,190,.42) 56%,rgba(7,22,32,.9) 57%),
-  repeating-linear-gradient(90deg,transparent 0 39px,rgba(120,200,225,.06) 40px),
-  repeating-linear-gradient(0deg,transparent 0 39px,rgba(120,200,225,.06) 40px)}
-.preview:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 25%,rgba(255,246,219,.16),transparent 45%)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px;align-items:stretch}
+.card{position:relative;display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);background:linear-gradient(160deg,rgba(12,34,47,.88),rgba(5,16,24,.94));padding:18px}
+.card:before,.card:after{content:"";position:absolute;width:7px;height:7px;border-color:var(--cyan);border-style:solid;opacity:.65;pointer-events:none}
+.card:before{top:-1px;left:-1px;border-width:1px 0 0 1px}
+.card:after{bottom:-1px;right:-1px;border-width:0 1px 1px 0}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px}
+.card-head h2{font:600 12px/1.2 "Consolas",monospace;letter-spacing:.18em;text-transform:uppercase;margin:0;color:var(--muted)}
+.card-head p{margin:5px 0 0;font-size:12px;color:#8aa8b5;max-width:40ch}
+.badge{font:10px/1 "Consolas",monospace;letter-spacing:.12em;color:var(--cyan);white-space:nowrap}
+.preview{position:relative;aspect-ratio:1.9;overflow:hidden;border:1px solid rgba(130,210,235,.18);background:
+  linear-gradient(to bottom,rgba(35,91,126,.48),rgba(126,170,190,.34) 56%,rgba(7,22,32,.9) 57%),
+  repeating-linear-gradient(90deg,transparent 0 39px,rgba(120,200,225,.055) 40px),
+  repeating-linear-gradient(0deg,transparent 0 39px,rgba(120,200,225,.055) 40px)}
+.preview:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 62% 22%,rgba(255,246,219,.13),transparent 45%)}
 .cloud{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f7fbfd 0 18%,#c8d9e2 48%,rgba(133,164,180,.15) 72%,transparent 74%);filter:blur(7px);opacity:.78;transition:opacity .35s,transform .35s;mix-blend-mode:screen}
-.cloud.c1{width:46%;height:34%;left:3%;top:33%}
-.cloud.c2{width:60%;height:42%;left:27%;top:18%;opacity:.92}
-.cloud.c3{width:38%;height:29%;left:58%;top:31%;opacity:.66}
-.horizon{position:absolute;left:0;right:0;top:57%;height:1px;background:rgba(196,232,244,.55);z-index:2}
-.horizon:after{content:"";position:absolute;left:50%;top:-4px;width:7px;height:7px;border:1px solid var(--cyan);transform:translateX(-50%) rotate(45deg)}
-.control{position:relative;z-index:3}
-.control-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:9px}
-.control label{font:11px/1 "Consolas",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
-output#cloud-value{font:400 32px/1 "Bodoni 72","Didot",Georgia,serif;color:var(--cyan)}
+.cloud.c1{width:44%;height:38%;left:2%;top:31%}
+.cloud.c2{width:58%;height:46%;left:27%;top:15%;opacity:.92}
+.cloud.c3{width:36%;height:32%;left:58%;top:30%;opacity:.66}
+.horizon{position:absolute;left:0;right:0;top:57%;height:1px;background:rgba(196,232,244,.5);z-index:2}
+.horizon:after{content:"";position:absolute;left:50%;top:-4px;width:6px;height:6px;border:1px solid var(--cyan);transform:translateX(-50%) rotate(45deg)}
+.cloud-control{margin-top:14px}
+.control-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:6px}
+.control-head label{font:11px/1 "Consolas",monospace;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+output#cloud-value{font:400 28px/1 "Bodoni 72","Didot",Georgia,serif;color:var(--cyan)}
 input[type=range]{appearance:none;width:100%;height:28px;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--cyan) var(--fill,100%),rgba(130,185,205,.25) var(--fill,100%))}
-input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#041019;border:1px solid var(--cyan);box-shadow:0 0 0 4px rgba(100,216,255,.12),0 0 18px rgba(100,216,255,.4)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#041019;border:1px solid var(--cyan);box-shadow:0 0 0 4px rgba(100,216,255,.12),0 0 18px rgba(100,216,255,.32)}
 input[type=range]::-moz-range-track{height:2px;background:rgba(130,185,205,.25)}
 input[type=range]::-moz-range-progress{height:2px;background:var(--cyan)}
 input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#041019;border:1px solid var(--cyan)}
-input[type=range]:focus-visible{outline:1px solid var(--cyan);outline-offset:6px}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.presets button{appearance:none;border:1px solid var(--line);background:rgba(3,14,21,.5);color:#bad1da;padding:8px 10px;font:10px/1 "Consolas",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
-.presets button:hover,.presets button:focus-visible{border-color:var(--cyan);color:var(--ink);outline:none}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.presets button{appearance:none;border:1px solid var(--line);background:rgba(3,14,21,.5);color:#bad1da;padding:7px 9px;font:10px/1 "Consolas",monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.presets button:hover,.presets button:focus-visible{border-color:var(--cyan);color:var(--ink)}
 .presets button[aria-pressed=true]{border-color:var(--cyan);color:#041019;background:var(--cyan)}
-.threat{margin:16px 0 0;padding:11px 12px 12px;border:1px solid var(--line);min-width:0}
-.threat legend{padding:0 6px;font:10px/1 "Consolas",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
-.threat-options{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.preview-note{margin:10px 0 0;font:10px/1.5 "Consolas",monospace;color:#607d8a;letter-spacing:.03em}
+fieldset.threat{border:0;padding:0;margin:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .threat-card{position:relative;display:block;cursor:pointer;min-width:0}
 .threat-card input{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.threat-body{display:flex;flex-direction:column;gap:4px;height:100%;padding:9px 10px;border:1px solid rgba(130,185,205,.22);background:rgba(3,14,21,.45);color:#bad1da;transition:border-color .15s,background .15s,color .15s}
+.threat-body{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:10px;padding:11px 12px;border:1px solid rgba(130,185,205,.20);background:rgba(3,14,21,.42);color:#bad1da;transition:border-color .15s,background .15s,color .15s}
 .threat-body b{font:11px/1 "Consolas",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
 .threat-body small{font:10px/1.45 "Consolas",monospace;color:var(--muted)}
-.threat-card:hover .threat-body{border-color:rgba(100,216,255,.6)}
-.threat-card input:checked + .threat-body{border-color:var(--cyan);background:rgba(100,216,255,.10);color:var(--ink)}
+.threat-card:hover .threat-body{border-color:rgba(100,216,255,.55)}
+.threat-card input:checked + .threat-body{border-color:var(--cyan);background:rgba(100,216,255,.09);color:var(--ink)}
 .threat-card input:checked + .threat-body b{color:var(--cyan)}
-.threat-card input:focus-visible + .threat-body{outline:1px solid var(--cyan);outline-offset:2px}
-.status{display:flex;justify-content:space-between;gap:16px;margin-top:14px;padding-top:10px;border-top:1px solid var(--line);font:10px/1.4 "Consolas",monospace;letter-spacing:.1em;color:var(--muted)}
+.threat-note{margin:10px 0 0;font:10px/1.5 "Consolas",monospace;color:#607d8a;letter-spacing:.03em}
+.card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;font:10px/1.5 "Consolas",monospace;letter-spacing:.06em;color:#607d8a}
+.card-foot span:last-child{text-align:right}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;flex-wrap:wrap}
+.status{font:10px/1.5 "Consolas",monospace;letter-spacing:.1em;color:var(--muted)}
 #status{color:var(--cyan)}
-.return{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:12px 16px;border:1px solid var(--cyan);font:11px/1 "Consolas",monospace;letter-spacing:.14em;text-transform:uppercase;transition:background .15s,color .15s}
+.return{display:inline-flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid var(--cyan);font:11px/1 "Consolas",monospace;letter-spacing:.13em;text-transform:uppercase;transition:background .15s,color .15s}
 .return:hover{background:var(--cyan);color:#041019;text-decoration:none}
-.foot{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;display:flex;justify-content:space-between;gap:16px;font:10px/1.5 "Consolas",monospace;letter-spacing:.12em;color:#607d8a}
-@media(max-width:820px){.layout{grid-template-columns:1fr;gap:36px}.instrument{order:-1}.shell{width:min(100% - 28px,600px);padding-top:20px}h1{font-size:clamp(48px,15vw,82px)}.lede{margin-top:18px}.notes{margin-top:22px}}
-@media(max-width:520px){.threat-options{grid-template-columns:1fr}}
+.foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;gap:16px;font:10px/1.5 "Consolas",monospace;letter-spacing:.1em;color:#607d8a}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.shell{width:min(100% - 28px,620px);padding-top:22px}.intro{padding:26px 0 18px}h1{font-size:clamp(38px,12vw,60px)}}
+@media(max-width:420px){.threat-body{grid-template-columns:1fr;gap:3px}.shell{width:min(100% - 20px,620px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -94,30 +109,28 @@ input[type=range]:focus-visible{outline:1px solid var(--cyan);outline-offset:6px
     <a class="back" href="index.html">← Flight deck</a>
   </header>
 
-  <main class="layout">
-    <section>
-      <p class="kicker">ATMOSPHERIC CONTROL</p>
-      <h1>Cloud<br><em>population</em></h1>
-      <p class="lede">Choose how much of the sky belongs to weather. <strong>Zero clears the cloud field completely</strong>; higher values fill more altitude bands and denser decks.</p>
-      <ul class="notes">
-        <li>Applies to the volumetric cloud field and rain lightning.</li>
-        <li>Difficulty changes NPC combat only; flight, radar and weather stay the same.</li>
-        <li>Presets are saved locally and apply on the next flight load.</li>
-      </ul>
-    </section>
+  <section class="intro">
+    <p class="kicker">FLIGHT SYSTEMS</p>
+    <h1>Flight <em>settings</em></h1>
+    <p class="lede">Two independent systems, one flight deck. <strong>Atmosphere sets the sky; threat sets the fight.</strong> Changes are stored locally and applied on the next flight.</p>
+  </section>
 
-    <section class="instrument" aria-labelledby="control-title">
-      <div class="readout">
-        <div><span>FIELD LOAD</span><strong id="field-load">100%</strong></div>
-        <div style="text-align:right"><span>LIGHTNING</span><strong id="storm-state">ARMED</strong></div>
+  <main class="grid">
+    <section class="card" aria-labelledby="atmosphere-title">
+      <div class="card-head">
+        <div>
+          <h2 id="atmosphere-title">Atmosphere</h2>
+          <p>Cloud population and rain lightning.</p>
+        </div>
+        <span class="badge">LOCAL</span>
       </div>
       <div class="preview" aria-hidden="true">
         <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
         <div class="horizon"></div>
       </div>
-      <div class="control">
+      <div class="cloud-control">
         <div class="control-head">
-          <label id="control-title" for="cloud-amount">Cloud population</label>
+          <label for="cloud-amount">Cloud population</label>
           <output id="cloud-value" for="cloud-amount">100%</output>
         </div>
         <input id="cloud-amount" name="cloudAmount" type="range" min="0" max="100" step="5" value="100">
@@ -128,79 +141,112 @@ input[type=range]:focus-visible{outline:1px solid var(--cyan);outline-offset:6px
           <button type="button" data-amount="75">Balanced</button>
           <button type="button" data-amount="100">Full</button>
         </div>
-        <fieldset class="threat">
-          <legend>Threat profile</legend>
-          <div class="threat-options">
-            <label class="threat-card">
-              <input type="radio" name="difficulty" value="simple">
-              <span class="threat-body"><b>Simple</b><small>Current balanced duel. Readable turns and a 400–850 m standoff.</small></span>
-            </label>
-            <label class="threat-card">
-              <input type="radio" name="difficulty" value="hard">
-              <span class="threat-body"><b>Hard</b><small>Original aggressive fighters. Faster reversals and wider evasions.</small></span>
-            </label>
-          </div>
-        </fieldset>
-        <div class="status"><span id="status" role="status" aria-live="polite">READY</span><span>KEY · PILOT.CLOUDAMOUNT · PILOT.DIFFICULTY</span></div>
-        <a class="return" href="index.html">Return to flight <span aria-hidden="true">→</span></a>
       </div>
+      <div class="card-foot"><span id="field-load">FIELD LOAD · 100%</span><span id="storm-state">LIGHTNING · ARMED</span></div>
+      <p class="preview-note">Zero removes the cloud field and rain lightning completely.</p>
+    </section>
+
+    <section class="card" aria-labelledby="threat-title">
+      <div class="card-head">
+        <div>
+          <h2 id="threat-title">Threat profile</h2>
+          <p>How aggressively the NPC flight leads fight.</p>
+        </div>
+        <span class="badge">NPC</span>
+      </div>
+      <fieldset class="threat">
+        <legend>Difficulty</legend>
+        <label class="threat-card">
+          <input type="radio" name="difficulty" value="easy">
+          <span class="threat-body"><b>Easy</b><small>Readable turns, short breaks, 400–850 m standoff.</small></span>
+        </label>
+        <label class="threat-card">
+          <input type="radio" name="difficulty" value="hard">
+          <span class="threat-body"><b>Hard</b><small>Original aggressive fighters. Wider evasions, no readability leash.</small></span>
+        </label>
+        <label class="threat-card">
+          <input type="radio" name="difficulty" value="extreme">
+          <span class="threat-body"><b>Extreme</b><small>Four fighters, 700 km/h, 4 shots/s, fast regen. No chase state.</small></span>
+        </label>
+      </fieldset>
+      <p class="threat-note">Extreme hits harder: 1200 player HP, NPCs regenerate 5 HP per game minute.</p>
+      <div class="card-foot"><span>THREAT · <span id="threat-value">EASY</span></span><span>NO NETWORK</span></div>
     </section>
   </main>
 
-  <footer class="foot"><span>LOCAL SETTING · NO NETWORK REQUIRED</span><span>ENDLESS FLIGHT / WEATHER SYSTEM</span></footer>
+  <div class="actions">
+    <div class="status" role="status" aria-live="polite"><span id="status">READY</span> · PILOT.CLOUDAMOUNT · PILOT.DIFFICULTY</div>
+    <a class="return" href="index.html">Return to flight <span aria-hidden="true">→</span></a>
+  </div>
+
+  <footer class="foot"><span>LOCAL SETTING · NO NETWORK REQUIRED</span><span>ENDLESS FLIGHT / SYSTEMS</span></footer>
 </div>
 <script>
-const KEY='pilot.cloudAmount';
+const CLOUD_KEY='pilot.cloudAmount';
 const DIFFICULTY_KEY='pilot.difficulty';
 const range=document.getElementById('cloud-amount');
 const out=document.getElementById('cloud-value');
-const load=document.getElementById('field-load');
+const fieldLoad=document.getElementById('field-load');
 const storm=document.getElementById('storm-state');
 const status=document.getElementById('status');
 const preview=document.querySelector('.preview');
 const buttons=[...document.querySelectorAll('[data-amount]')];
 const difficultyInputs=[...document.querySelectorAll('input[name="difficulty"]')];
+const threatValue=document.getElementById('threat-value');
 let statusTimer=0;
-function render(value){
+
+function normaliseDifficulty(value){
+  return value==='hard'||value==='extreme'?value:'easy';
+}
+function setStatus(text){
+  status.textContent=text;
+  clearTimeout(statusTimer);
+  statusTimer=setTimeout(()=>{status.textContent='READY';},2200);
+}
+function renderCloud(value){
   const amount=Math.max(0,Math.min(100,Math.round(Number(value)||0)));
   range.value=String(amount);
   out.textContent=amount+'%';
-  load.textContent=amount+'%';
+  fieldLoad.textContent='FIELD LOAD · '+amount+'%';
+  storm.textContent='LIGHTNING · '+(amount===0?'QUIET':'ARMED');
   range.style.setProperty('--fill',amount+'%');
-  storm.textContent=amount===0?'QUIET':'ARMED';
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.amount)===amount)));
-  const clouds=[...preview.querySelectorAll('.cloud')];
-  clouds.forEach((cloud,i)=>{
+  [...preview.querySelectorAll('.cloud')].forEach((cloud,i)=>{
     const lit=Math.max(0,Math.min(1,(amount-i*13)/88));
     cloud.style.opacity=String(amount===0?0:(0.18+lit*0.78));
     cloud.style.transform='translateY('+Math.round((1-lit)*13)+'px) scale('+(0.82+lit*0.25)+')';
   });
 }
-function save(value){
-  render(value);
-  try{localStorage.setItem(KEY,String(Math.round(Number(range.value))));status.textContent='SAVED · '+range.value+'%';}
-  catch(_){status.textContent='STORAGE UNAVAILABLE';}
-  clearTimeout(statusTimer);statusTimer=setTimeout(()=>{status.textContent='READY';},2200);
+function saveCloud(value){
+  renderCloud(value);
+  try{localStorage.setItem(CLOUD_KEY,String(Math.round(Number(range.value))));setStatus('SAVED · CLOUD '+range.value+'%');}
+  catch(_){setStatus('STORAGE UNAVAILABLE');}
 }
 function renderDifficulty(value){
-  const difficulty=value==='hard'?'hard':'simple';
-  difficultyInputs.forEach(input=>{input.checked=input.value===difficulty;});
-  return difficulty;
+  const mode=normaliseDifficulty(value);
+  difficultyInputs.forEach(input=>{input.checked=input.value===mode;});
+  threatValue.textContent=mode.toUpperCase();
+  return mode;
 }
 function saveDifficulty(value){
-  const difficulty=renderDifficulty(value);
-  try{localStorage.setItem(DIFFICULTY_KEY,difficulty);status.textContent='SAVED · '+difficulty.toUpperCase();}
-  catch(_){status.textContent='STORAGE UNAVAILABLE';}
-  clearTimeout(statusTimer);statusTimer=setTimeout(()=>{status.textContent='READY';},2200);
+  const mode=renderDifficulty(value);
+  try{localStorage.setItem(DIFFICULTY_KEY,mode);setStatus('SAVED · '+mode.toUpperCase());}
+  catch(_){setStatus('STORAGE UNAVAILABLE');}
 }
-let stored=100;
-try{const saved=Number(localStorage.getItem(KEY));if(Number.isFinite(saved))stored=Math.max(0,Math.min(100,Math.round(saved)));}catch(_){}
-render(stored);
-let storedDifficulty='simple';
-try{const savedDifficulty=localStorage.getItem(DIFFICULTY_KEY);if(savedDifficulty==='hard')storedDifficulty='hard';}catch(_){}
+let storedCloud=100;
+try{const saved=Number(localStorage.getItem(CLOUD_KEY));if(Number.isFinite(saved))storedCloud=Math.max(0,Math.min(100,Math.round(saved)));}catch(_){}
+renderCloud(storedCloud);
+
+let storedDifficulty='easy';
+try{
+  const saved=localStorage.getItem(DIFFICULTY_KEY);
+  storedDifficulty=normaliseDifficulty(saved);
+  if(saved==='simple'||saved===null)localStorage.setItem(DIFFICULTY_KEY,storedDifficulty);
+}catch(_){}
 renderDifficulty(storedDifficulty);
-range.addEventListener('input',()=>save(range.value));
-buttons.forEach(b=>b.addEventListener('click',()=>save(Number(b.dataset.amount))));
+
+range.addEventListener('input',()=>saveCloud(range.value));
+buttons.forEach(b=>b.addEventListener('click',()=>saveCloud(Number(b.dataset.amount))));
 difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficulty(input.value)));
 </script>
 </body>

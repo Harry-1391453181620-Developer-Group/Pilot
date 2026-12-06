@@ -3,7 +3,8 @@
 A small, browser-based combat flight simulator built with Three.js. It runs directly from a
 static directory with no build step, package installation, or backend.
 
-You fly a red fighter over an endless ocean, hunt three randomized NPC fighters, and manage
+You fly a red fighter over an endless ocean, hunt three randomized NPC fighters (four on
+Extreme), and manage
 speed, altitude, and health while weather and daylight change around you.
 
 ## Features
@@ -39,8 +40,9 @@ speed, altitude, and health while weather and daylight change around you.
   flight.
 - **Combat** — twin wing-mounted machine guns, infinite ammunition, 1,000 m/s bullets,
   30 damage per hit.
-- **NPC duel fighters** — three randomly spawned fighters with distinct liveries, 250 HP, one
-  gun, 25 damage per hit, and a maximum of two shots per second. They cycle between attack,
+- **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
+  liveries, 250 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
+  per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
   break, orbit, and re-engage instead of simply chasing or fleeing. After the playability pass
   their agility was raised again: turn rates .70–1.15, bank up to .45 rad and speed response
   .60, so they are challenging without snapping direction. They fight in a 400–850 m standoff
@@ -51,7 +53,8 @@ speed, altitude, and health while weather and daylight change around you.
   10–14° vertical); beyond 750 m it is free to manoeuvre normally instead of being pinned to
   the player's heading. A soft distance floor prevents close head-on overruns.
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
-  ticks: +5 HP and +1 HP respectively.
+  ticks: +5 HP each. (Extreme NPCs also use the player's +5 rate; Easy and Hard NPCs use
+  +1.) Extreme raises the player's full HP to 1200.
 - **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire
   and smoke while shedding debris. Ground impact triggers a shockwave, debris burst, screen
   flash and camera shake before the restart screen appears.
@@ -64,9 +67,11 @@ speed, altitude, and health while weather and daylight change around you.
   cloud-population slider runs from 0–100% (plus No clouds/Sparse/Light/Balanced/Full presets),
   persists in `localStorage`, and is applied on the next flight load. At 0% the volumetric
   field and rain lightning are disabled; density, coverage and active cloud-type count scale
-  with the value. The same page has a **Threat profile**: Simple is the current readable duel
-  AI; Hard restores the original aggressive fighters (faster turns, wider evasions, no
-  readability leash). Flight, radar and weather settings are unaffected.
+  with the value. The same page has a neutral two-panel **Threat profile**: Easy is the
+  current readable duel AI; Hard restores the original aggressive fighters (faster turns,
+  wider evasions, no readability leash); Extreme adds a fourth fighter, 700 km/h ceiling,
+  four shots per second and +5 NPC regen, and raises the player to 1200 HP. Only Easy uses
+  the `chased`/close-jink state. Flight, radar and weather settings are unaffected.
 - **Desktop and touch controls** — keyboard fallback plus touch joystick, throttle buttons,
   fire button, and one-finger canvas steering.
 
@@ -154,10 +159,12 @@ Use the gear button in the top-right of the flight view (or open `/settings.html
 cloud population. The setting is stored under `pilot.cloudAmount` in browser localStorage and is
 read when the game loads.
 
-Below it, **Threat profile** stores `pilot.difficulty` (`simple` or `hard`). Simple is the
-current balanced duel AI; Hard restores the original aggressive NPC behaviour — faster turn
-rates, wide evasions, shorter state durations and no forward-view/standoff readability
-constraints. The profile is read on the next flight load.
+The same page's **Threat profile** stores `pilot.difficulty` (`easy`, `hard`, or `extreme`;
+legacy `simple` migrates to easy). Easy is the current balanced duel AI; Hard restores the
+original aggressive NPC behaviour — faster turn rates, wide evasions, shorter state durations
+and no forward-view/standoff readability constraints. Extreme adds a fourth fighter, a
+700 km/h ceiling, four shots per second, +5 NPC regeneration per game minute, and 1200 player
+HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of

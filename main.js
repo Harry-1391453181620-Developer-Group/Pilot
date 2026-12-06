@@ -35,10 +35,26 @@ function segmentPointDistSq(point, a, b) {
     return cx * cx + cy * cy + cz * cz;
 }
 
+/* Easy = readable duel AI, Hard = original aggressive AI, Extreme = a
+   faster/more numerous Hard variant. Legacy 'simple' is migrated to easy. */
+const DIFFICULTY_KEY = 'pilot.difficulty';
+function readDifficulty() {
+    try {
+        const saved = localStorage.getItem(DIFFICULTY_KEY);
+        if (saved === 'hard' || saved === 'extreme') return saved;
+        return 'easy';
+    } catch (_) {
+        return 'easy';
+    }
+}
+const difficulty = readDifficulty();
+const hardDifficulty = difficulty !== 'easy';
+const extremeDifficulty = difficulty === 'extreme';
+
 const DAY_LENGTH = 20 * 60;
 const GAME_MINUTES_PER_SECOND = 24 * 60 / DAY_LENGTH;
 const PLAYER_REGEN_PER_GAME_MINUTE = 5;
-const NPC_REGEN_PER_GAME_MINUTE = 1;
+const NPC_REGEN_PER_GAME_MINUTE = extremeDifficulty ? 5 : 1;
 const WEATHER_SWITCH = 5 * 60;
 const WEATHER_NAMES = ['clear', 'rain', 'fog'];
 const WEATHER_LABEL = { clear: 'CLEAR', rain: 'RAIN', fog: 'FOG' };
@@ -68,7 +84,7 @@ const J20_CL_MAX = 1.36;
 const AIR_DENSITY_SEA = 1.225;
 const J20_WEIGHT_N = J20_MASS_KG * G;
 
-const PLAYER_MAX_HP = 1000;
+const PLAYER_MAX_HP = extremeDifficulty ? 1200 : 1000;
 const NPC_MAX_HP = 250;
 const PLAYER_RADIUS = 4.8;
 const NPC_RADIUS = 5.2;
@@ -78,9 +94,9 @@ const GUN_INTERVAL = 0.11;
 const GUN_SPEED = 1000;
 const GUN_CONVERGENCE = 700;
 
-const NPC_COUNT = 3;
+const NPC_COUNT = extremeDifficulty ? 4 : 3;
 const NPC_MIN_SPEED = 200 * KMH;
-const NPC_MAX_SPEED = 300 * KMH;
+const NPC_MAX_SPEED = (extremeDifficulty ? 700 : 300) * KMH;
 const NPC_START_SPEED = 500 * KMH;
 const NPC_ATTACK_SPEED = 500 * KMH;
 const NPC_BREAK_SPEED = 540 * KMH;
@@ -108,7 +124,19 @@ const NPC_RADAR_RANGE = 1500;
 const NPC_GUN_SPEED = 800;
 const NPC_GUN_DAMAGE = 25;
 const NPC_GUN_LIFE = 2.6;
-const NPC_GUN_INTERVAL = 0.5;    /* one gun, at most two shots per second */
+const NPC_GUN_INTERVAL = extremeDifficulty ? 0.25 : 0.5; /* one gun; 4/s in extreme */
+/* Aggressive profile agility (Hard baseline, Extreme higher). */
+const NPC_TURN_ATTACK = extremeDifficulty ? 2.40 : 1.90;
+const NPC_TURN_BREAK = extremeDifficulty ? 3.20 : 2.70;
+const NPC_TURN_ORBIT = extremeDifficulty ? 2.00 : 1.70;
+const NPC_TURN_REENGAGE = extremeDifficulty ? 2.50 : 2.00;
+const NPC_HARD_WEAVE_ATTACK = extremeDifficulty ? 0.18 : 0.16;
+const NPC_HARD_WEAVE_BREAK = extremeDifficulty ? 0.68 : 0.58;
+const NPC_HARD_WEAVE_ORBIT = extremeDifficulty ? 0.62 : 0.55;
+const NPC_HARD_WEAVE_REENGAGE = extremeDifficulty ? 0.14 : 0.12;
+const NPC_HARD_SPEED_RESPONSE = extremeDifficulty ? 2.00 : 1.50;
+const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : 1.15;
+const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : 0.95;
 const NPC_BULLET_COUNT = 240;
 const PLAYER_BULLET_COUNT = 480;
 const MAX_PARTICLES = 700;
@@ -130,18 +158,7 @@ const cloudAmountScale = cloudAmount / 100;
 const cloudCoverageScale = 0.15 + cloudAmountScale * 0.85;
 const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
 
-/* Simple = the current readable duel AI. Hard = the original aggressive
-   NPC behaviour (faster turns, wider evasions, no readability constraints). */
-const DIFFICULTY_KEY = 'pilot.difficulty';
-function readDifficulty() {
-    try {
-        return localStorage.getItem(DIFFICULTY_KEY) === 'hard' ? 'hard' : 'simple';
-    } catch (_) {
-        return 'simple';
-    }
-}
-const difficulty = readDifficulty();
-const hardDifficulty = difficulty === 'hard';
+
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
@@ -2229,6 +2246,12 @@ const _npcShotDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
+    if (extremeDifficulty) {
+        if (state === 'attack') return rand(3.0, 4.5);
+        if (state === 'break') return rand(1.5, 2.5);
+        if (state === 'orbit') return rand(1.5, 3.0);
+        return rand(1.0, 1.8);
+    }
     if (hardDifficulty) {
         if (state === 'attack') return rand(3.5, 5.0);
         if (state === 'break') return rand(2.0, 3.5);
@@ -2255,7 +2278,7 @@ function nextNpcState(state) {
 
 function resetNpcCombat(npc, initial) {
     npc.aiState = 'attack';
-    npc.stateTimer = initial ? rand(3.5, 5.0) : rand(4.0, 6.0);
+    npc.stateTimer = initial ? npcStateDuration('attack') : rand(4.0, 6.0);
     npc.fireCooldown = initial ? rand(0.8, 1.8) : rand(0.5, 1.2);
     npc.orbitDir = Math.random() < 0.5 ? -1 : 1;
     npc.evadeDir = Math.random() < 0.5 ? -1 : 1;
@@ -2666,10 +2689,10 @@ function updateNpcs(dt) {
         if (npc.aiState === 'attack') {
             if (hardDifficulty) {
                 _npcDesired.copy(_npcToPlayer);
-                weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * 0.16;
+                weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * NPC_HARD_WEAVE_ATTACK;
                 _npcDesired.addScaledVector(_npcSide, weave);
                 targetSpeed = NPC_ATTACK_SPEED;
-                turnRate = 1.9;
+                turnRate = NPC_TURN_ATTACK;
             } else {
                 _npcDesired.copy(_npcToPlayer).multiplyScalar(radial);
                 /* While being chased, bias the run along the player's flight
@@ -2683,10 +2706,10 @@ function updateNpcs(dt) {
             }
         } else if (npc.aiState === 'break') {
             if (hardDifficulty) {
-                _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * 0.58);
-                weave = npc.evadeDir * 0.58;
+                _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * NPC_HARD_WEAVE_BREAK);
+                weave = npc.evadeDir * NPC_HARD_WEAVE_BREAK;
                 targetSpeed = NPC_BREAK_SPEED;
-                turnRate = 2.7;
+                turnRate = NPC_TURN_BREAK;
             } else if (closeChase) {
                 /* Fly roughly parallel to the player and let the small jink
                    do the evading; never turn broadside out of view. */
@@ -2709,9 +2732,9 @@ function updateNpcs(dt) {
                 _npcDesired.copy(_npcSide).multiplyScalar(npc.orbitDir);
                 _npcDesired.addScaledVector(_npcToPlayer, clamp((dist - 650) / 600, -0.5, 0.5));
                 _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.10;
-                weave = npc.orbitDir * 0.55;
+                weave = npc.orbitDir * NPC_HARD_WEAVE_ORBIT;
                 targetSpeed = NPC_ORBIT_SPEED;
-                turnRate = 1.7;
+                turnRate = NPC_TURN_ORBIT;
             } else if (closeChase) {
                 _npcDesired.copy(_forward)
                     .addScaledVector(_npcScreenRight, npc.orbitDir * 0.08);
@@ -2729,10 +2752,10 @@ function updateNpcs(dt) {
         } else {
             if (hardDifficulty) {
                 _npcDesired.copy(_npcToPlayer);
-                weave = Math.sin(elapsed * 1.4 + npc.index) * 0.12;
+                weave = Math.sin(elapsed * 1.4 + npc.index) * NPC_HARD_WEAVE_REENGAGE;
                 _npcDesired.addScaledVector(_npcSide, weave);
                 targetSpeed = NPC_REENGAGE_SPEED;
-                turnRate = 2.0;
+                turnRate = NPC_TURN_REENGAGE;
             } else {
                 const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
                 _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
@@ -2827,7 +2850,7 @@ function updateNpcs(dt) {
 
         npc.dir.lerp(_npcDesired, 1 - Math.exp(-dt * turnRate)).normalize();
 
-        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (hardDifficulty ? 1.5 : NPC_SPEED_RESPONSE)));
+        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (hardDifficulty ? NPC_HARD_SPEED_RESPONSE : NPC_SPEED_RESPONSE)));
         npc.speed = clamp(npc.speed, NPC_MIN_SPEED, NPC_MAX_SPEED);
         npc.group.position.addScaledVector(npc.dir, npc.speed * dt);
 
@@ -2857,9 +2880,9 @@ function updateNpcs(dt) {
         _npcMat4.lookAt(npc.group.position, _npcLook, WORLD_UP);
         npc.group.quaternion.setFromRotationMatrix(_npcMat4);
 
-        npc.bank += (clamp(-weave * (hardDifficulty ? 1.15 : NPC_BANK_FACTOR),
-            -(hardDifficulty ? 0.95 : NPC_BANK_MAX),
-            hardDifficulty ? 0.95 : NPC_BANK_MAX) - npc.bank) *
+        npc.bank += (clamp(-weave * (hardDifficulty ? NPC_HARD_BANK_FACTOR : NPC_BANK_FACTOR),
+            -(hardDifficulty ? NPC_HARD_BANK_MAX : NPC_BANK_MAX),
+            hardDifficulty ? NPC_HARD_BANK_MAX : NPC_BANK_MAX) - npc.bank) *
             (1 - Math.exp(-dt * 1.8));
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
@@ -4029,6 +4052,9 @@ window.__flightDebug = {
     lightningBolts,
     lightningGlows,
     spawnLightning,
+    difficulty,
+    hardDifficulty,
+    extremeDifficulty,
     keys,
     mouse: mouseInput,
     touch: touchInput,
@@ -4038,6 +4064,7 @@ window.__flightDebug = {
     playerBulletPool,
     npcBulletPool,
     updateFlight,
+    updateRegen,
     updateNpcRadar,
     updateNpcs,
     get npcShotsFired() { return npcShotsFired; },
