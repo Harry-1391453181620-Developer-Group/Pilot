@@ -83,9 +83,20 @@ const NPC_MIN_SPEED = 200 * KMH;
 const NPC_MAX_SPEED = 300 * KMH;
 const NPC_START_SPEED = 500 * KMH;
 const NPC_ATTACK_SPEED = 500 * KMH;
-const NPC_BREAK_SPEED = 580 * KMH;
-const NPC_ORBIT_SPEED = 520 * KMH;
-const NPC_REENGAGE_SPEED = 540 * KMH;
+const NPC_BREAK_SPEED = 540 * KMH;
+const NPC_ORBIT_SPEED = 510 * KMH;
+const NPC_REENGAGE_SPEED = 520 * KMH;
+const NPC_ATTACK_TURN = 1.15;
+const NPC_BREAK_TURN = 1.05;
+const NPC_ORBIT_TURN = 0.90;
+const NPC_REENGAGE_TURN = 1.10;
+const NPC_ATTACK_WEAVE = 0.05;
+const NPC_BREAK_WEAVE = 0.22;
+const NPC_ORBIT_WEAVE = 0.22;
+const NPC_REENGAGE_WEAVE = 0.04;
+const NPC_SPEED_RESPONSE = 0.60;
+const NPC_BANK_FACTOR = 0.70;
+const NPC_BANK_MAX = 0.55;
 const NPC_FIRE_RANGE_MIN = 180;
 const NPC_FIRE_RANGE_MAX = 1000;
 const NPC_AIM_DOT = 0.968;
@@ -2201,10 +2212,10 @@ const _npcShotDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
-    if (state === 'attack') return rand(3.5, 5.0);
-    if (state === 'break') return rand(2.0, 3.5);
-    if (state === 'orbit') return rand(2.0, 4.0);
-    return rand(1.5, 2.5);
+    if (state === 'attack') return rand(4.5, 6.5);
+    if (state === 'break') return rand(1.2, 2.0);
+    if (state === 'orbit') return rand(2.5, 3.5);
+    return rand(1.2, 2.0);
 }
 
 function setNpcState(npc, state) {
@@ -2221,7 +2232,7 @@ function nextNpcState(state) {
 
 function resetNpcCombat(npc, initial) {
     npc.aiState = 'attack';
-    npc.stateTimer = initial ? rand(1.5, 3.0) : rand(2.5, 4.0);
+    npc.stateTimer = initial ? rand(2.0, 3.5) : rand(2.5, 4.0);
     npc.fireCooldown = initial ? rand(0.8, 1.8) : rand(0.5, 1.2);
     npc.orbitDir = Math.random() < 0.5 ? -1 : 1;
     npc.evadeDir = Math.random() < 0.5 ? -1 : 1;
@@ -2604,28 +2615,28 @@ function updateNpcs(dt) {
 
         if (npc.aiState === 'attack') {
             _npcDesired.copy(_npcToPlayer);
-            weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * 0.16;
+            weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * NPC_ATTACK_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_ATTACK_SPEED;
-            turnRate = 1.9;
+            turnRate = NPC_ATTACK_TURN;
         } else if (npc.aiState === 'break') {
-            _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * 0.58);
-            weave = npc.evadeDir * 0.58;
+            _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * NPC_BREAK_WEAVE);
+            weave = npc.evadeDir * NPC_BREAK_WEAVE;
             targetSpeed = NPC_BREAK_SPEED;
-            turnRate = 2.7;
+            turnRate = NPC_BREAK_TURN;
         } else if (npc.aiState === 'orbit') {
             _npcDesired.copy(_npcSide).multiplyScalar(npc.orbitDir);
             _npcDesired.addScaledVector(_npcToPlayer, clamp((dist - 650) / 600, -0.5, 0.5));
-            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.10;
-            weave = npc.orbitDir * 0.55;
+            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.06;
+            weave = npc.orbitDir * NPC_ORBIT_WEAVE;
             targetSpeed = NPC_ORBIT_SPEED;
-            turnRate = 1.7;
+            turnRate = NPC_ORBIT_TURN;
         } else {
             _npcDesired.copy(_npcToPlayer);
-            weave = Math.sin(elapsed * 1.4 + npc.index) * 0.12;
+            weave = Math.sin(elapsed * 1.4 + npc.index) * NPC_REENGAGE_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_REENGAGE_SPEED;
-            turnRate = 2.0;
+            turnRate = NPC_REENGAGE_TURN;
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
@@ -2636,7 +2647,7 @@ function updateNpcs(dt) {
 
         npc.dir.lerp(_npcDesired, 1 - Math.exp(-dt * turnRate)).normalize();
 
-        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * 1.5));
+        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * NPC_SPEED_RESPONSE));
         npc.speed = clamp(npc.speed, NPC_MIN_SPEED, NPC_MAX_SPEED);
         npc.group.position.addScaledVector(npc.dir, npc.speed * dt);
 
@@ -2654,8 +2665,8 @@ function updateNpcs(dt) {
         _npcMat4.lookAt(npc.group.position, _npcLook, WORLD_UP);
         npc.group.quaternion.setFromRotationMatrix(_npcMat4);
 
-        npc.bank += (clamp(-weave * 1.15, -0.95, 0.95) - npc.bank) *
-            (1 - Math.exp(-dt * 2.5));
+        npc.bank += (clamp(-weave * NPC_BANK_FACTOR, -NPC_BANK_MAX, NPC_BANK_MAX) - npc.bank) *
+            (1 - Math.exp(-dt * 1.8));
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
 
@@ -3205,7 +3216,7 @@ function damageNpc(npc, amount, hitPoint) {
         /* A hit breaks the attack; low HP extends the escape before re-engaging. */
         const low = npc.hp <= NPC_MAX_HP * 0.35;
         setNpcState(npc, 'break');
-        npc.panicTimer = low ? 3.5 : 2.4;
+        npc.panicTimer = low ? 2.4 : 1.2;
         npc.stateTimer = Math.max(npc.stateTimer, npc.panicTimer);
         showHitMarker(false);
     }
