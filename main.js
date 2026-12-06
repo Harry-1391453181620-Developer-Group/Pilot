@@ -158,7 +158,15 @@ const cloudAmountScale = cloudAmount / 100;
 const cloudCoverageScale = 0.15 + cloudAmountScale * 0.85;
 const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
 
-
+// Settings are read when this module is evaluated. If the browser restores this
+// page from the back/forward cache after the settings page changed, re-evaluate
+// so difficulty HP/NPC counts/cloud amount are not stale.
+window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    if (readDifficulty() !== difficulty || readCloudAmount() !== cloudAmount) {
+        location.reload();
+    }
+});
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
@@ -4046,7 +4054,6 @@ window.__flightDebug = {
     clouds: cloudSets,
     volumetricClouds,
     cloudAmount,
-    difficulty,
     get activeCloudTypes() { return activeCloudTypes; },
     lightning: lightningState,
     lightningBolts,

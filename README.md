@@ -164,7 +164,9 @@ legacy `simple` migrates to easy). Easy is the current balanced duel AI; Hard re
 original aggressive NPC behaviour — faster turn rates, wide evasions, shorter state durations
 and no forward-view/standoff readability constraints. Extreme adds a fourth fighter, a
 700 km/h ceiling, four shots per second, +5 NPC regeneration per game minute, and 1200 player
-HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load.
+HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load;
+  if the flight page is restored from the browser's back/forward cache after a settings change,
+  it detects the mismatch and reloads so the new HP/difficulty takes effect.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
