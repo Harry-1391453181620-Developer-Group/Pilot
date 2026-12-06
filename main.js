@@ -321,8 +321,8 @@ const ground = new THREE.Mesh(
     // into horizontal orange/black strips at twilight. A faint emissive tint
     // keeps the horizon readable after sunset without washing out daylight.
     new THREE.MeshLambertMaterial({
-        map: groundTex,
-        emissive: 0x08131f,
+        color: 0x14344e,
+        emissive: 0x06111c,
         emissiveIntensity: 0.55
     })
 );
@@ -873,6 +873,11 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
     uniform vec3 uSkyTop;
     uniform vec3 uSkyBottom;
     uniform vec3 uCloudColor;
+    uniform float uDayF;
+    uniform vec3 uCraftPos;
+    uniform vec3 uCraftDir;
+    uniform vec3 uCraftColor;
+    uniform float uCraftIntensity;
     uniform int uTypeCount;
     uniform vec4 uTypeA[4]; // hMin, hMax, coverage, density
     uniform vec4 uTypeB[4]; // frequency, stretchXZ, stretchY, weight
@@ -988,9 +993,18 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
                 vec3 col = uCloudColor * (ambient + direct);
                 col += uSunColor * uSunIntensity * pow(mu, 28.) * lightT * .14;
                 col *= mix(.64, 1.14, smoothstep(0., .78, h));
-                col = mix(col, vec3(.88, .92, .98), smoothstep(.32, .86, 1. - trans) * .42);
+                vec3 scatterTint = mix(vec3(.015, .020, .028), vec3(.88, .92, .98), uDayF);
+                col = mix(col, scatterTint, smoothstep(.32, .86, 1. - trans) * .42);
                 float lum = dot(col, vec3(.299, .587, .114));
                 col = mix(vec3(lum), col, .34);
+                /* The player's landing/nav lights are the only practical
+                   illumination on clouds after dark. Approximate the forward
+                   spotlight so nearby cloud edges pick up a warm glow. */
+                vec3 toCraft = p - uCraftPos;
+                float craftDist = length(toCraft);
+                float craftCone = smoothstep(.72, .95, dot(normalize(toCraft), uCraftDir));
+                float craftAtten = exp(-craftDist / 150.0);
+                col += uCraftColor * uCraftIntensity * craftCone * craftAtten * .55;
                 col = clamp(col, 0., 1.);
                 float ext = exp(-dens * dt * uAbsorb);
                 float a = trans * (1. - ext);
@@ -999,7 +1013,8 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
                 if (trans < .015) break;
             }
         }
-        vec3 finalRgb = mix(accum, vec3(.93, .95, .98), cameraVeil);
+        vec3 veilTint = mix(vec3(.025, .032, .045), vec3(.93, .95, .98), uDayF);
+        vec3 finalRgb = mix(accum, veilTint, cameraVeil);
         float alpha = max(1. - trans, cameraVeil);
         /* Match the former RGBA8 cloud render target exactly: the old
            composite divided the stored (quantized) premultiplied color. */
@@ -1057,6 +1072,11 @@ function createVolumetricCloudSystem() {
         uSkyTop: { value: new THREE.Color(0x123f74) },
         uSkyBottom: { value: new THREE.Color(0x9dcfee) },
         uCloudColor: { value: new THREE.Color(.92, .94, .97) },
+        uDayF: { value: 1 },
+        uCraftPos: { value: new THREE.Vector3() },
+        uCraftDir: { value: new THREE.Vector3(0, 0, -1) },
+        uCraftColor: { value: new THREE.Color(0xfff0c8) },
+        uCraftIntensity: { value: 0 },
         uTypeCount: { value: 0 },
         uTypeA: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
         uTypeB: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
@@ -1112,6 +1132,11 @@ function createVolumetricCloudSystem() {
         if (env.skyTop) uniforms.uSkyTop.value.copy(env.skyTop);
         if (env.skyBottom) uniforms.uSkyBottom.value.copy(env.skyBottom);
         if (env.cloudColor) uniforms.uCloudColor.value.copy(env.cloudColor);
+        if (env.dayFactor !== undefined) uniforms.uDayF.value = env.dayFactor;
+        if (env.craftPos) uniforms.uCraftPos.value.copy(env.craftPos);
+        if (env.craftDir) uniforms.uCraftDir.value.copy(env.craftDir).normalize();
+        if (env.craftColor) uniforms.uCraftColor.value.copy(env.craftColor);
+        if (env.craftIntensity !== undefined) uniforms.uCraftIntensity.value = env.craftIntensity;
     }
 
     function render(dt) {
@@ -1551,7 +1576,7 @@ function updateEnvironment(dt) {
     stars.material.opacity = clamp((0.45 - dayF) * 2.4, 0, 0.9);
 
     /* cloud lighting + cross-fading weather libraries */
-    const cloudLight = 0.26 + dayF * 0.80;
+    const cloudLight = 0.015 + dayF * 0.86 + twilight * 0.03;
     _cCloud.setRGB(1, 1, 1).multiplyScalar(cloudLight);
     _cTmp.setHex(0x8995a1).multiplyScalar(cloudLight);
     _cCloud.lerp(_cTmp, Math.max(rainAmt, fogAmt) * 0.62);
@@ -1583,6 +1608,8 @@ function updateEnvironment(dt) {
     }
 
     if (USE_VOLUMETRIC_CLOUDS) {
+        const craftForward = new THREE.Vector3();
+        aircraft.getWorldDirection(craftForward);
         volumetricClouds.setEnvironment({
             rain: rainAmt,
             fog: fogClouds,
@@ -1592,6 +1619,11 @@ function updateEnvironment(dt) {
             skyTop: _cTop,
             skyBottom: _cBot,
             cloudColor: _cCloud,
+            dayFactor: dayF,
+            craftPos: aircraft.position,
+            craftDir: craftForward,
+            craftColor: landingSpot.color,
+            craftIntensity: planeLightLevel * 0.7,
         });
     }
 

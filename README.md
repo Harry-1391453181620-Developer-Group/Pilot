@@ -185,9 +185,12 @@ and reloads so the new HP/difficulty takes effect.
   empty regions are skipped. Clear, rain and fog weather drive the cloud mix; entering a dense
   cloud produces a white-out while the HUD stays readable. Lightning is a pooled line/glow
   effect in rain and has no collision or damage path.
-- The flat ocean uses an unlit-diffuse Lambert surface rather than a metallic standard
-  material, so a low sun cannot smear grazing-angle highlights into horizontal bands. A faint
-  emissive tint keeps the horizon readable after sunset.
+- The flat ocean uses a diffuse Lambert surface with no repeating grid texture, so a low sun
+  cannot smear grazing-angle highlights into horizontal bands. A faint emissive tint keeps the
+  horizon readable after sunset.
+- After dark, clouds are nearly black and occlude the star field. Their ambient/scatter terms
+  fade with daylight; the only strong illumination is the player’s forward landing/nav light,
+  approximated in the cloud shader as a narrow warm cone.
 - The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.
