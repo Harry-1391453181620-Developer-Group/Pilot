@@ -86,17 +86,17 @@ const NPC_ATTACK_SPEED = 500 * KMH;
 const NPC_BREAK_SPEED = 540 * KMH;
 const NPC_ORBIT_SPEED = 510 * KMH;
 const NPC_REENGAGE_SPEED = 520 * KMH;
-const NPC_ATTACK_TURN = 1.15;
-const NPC_BREAK_TURN = 1.05;
-const NPC_ORBIT_TURN = 0.90;
-const NPC_REENGAGE_TURN = 1.10;
-const NPC_ATTACK_WEAVE = 0.05;
-const NPC_BREAK_WEAVE = 0.22;
-const NPC_ORBIT_WEAVE = 0.22;
-const NPC_REENGAGE_WEAVE = 0.04;
-const NPC_SPEED_RESPONSE = 0.60;
-const NPC_BANK_FACTOR = 0.70;
-const NPC_BANK_MAX = 0.55;
+const NPC_ATTACK_TURN = 0.70;
+const NPC_BREAK_TURN = 0.45;
+const NPC_ORBIT_TURN = 0.35;
+const NPC_REENGAGE_TURN = 0.60;
+const NPC_ATTACK_WEAVE = 0.02;
+const NPC_BREAK_WEAVE = 0.06;
+const NPC_ORBIT_WEAVE = 0.09;
+const NPC_REENGAGE_WEAVE = 0.02;
+const NPC_SPEED_RESPONSE = 0.35;
+const NPC_BANK_FACTOR = 0.35;
+const NPC_BANK_MAX = 0.25;
 const NPC_FIRE_RANGE_MIN = 180;
 const NPC_FIRE_RANGE_MAX = 1000;
 const NPC_AIM_DOT = 0.968;
@@ -2202,6 +2202,7 @@ const npcs = [];
 const _npcToPlayer = new THREE.Vector3();
 const _npcAway = new THREE.Vector3();
 const _npcSide = new THREE.Vector3();
+const _npcScreenRight = new THREE.Vector3();
 const _npcDesired = new THREE.Vector3();
 const _npcLook = new THREE.Vector3();
 const _npcMat4 = new THREE.Matrix4();
@@ -2212,10 +2213,10 @@ const _npcShotDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
-    if (state === 'attack') return rand(4.5, 6.5);
-    if (state === 'break') return rand(1.2, 2.0);
-    if (state === 'orbit') return rand(2.5, 3.5);
-    return rand(1.2, 2.0);
+    if (state === 'attack') return rand(7.0, 10.0);
+    if (state === 'break') return rand(0.8, 1.2);
+    if (state === 'orbit') return rand(1.2, 1.8);
+    return rand(1.0, 1.5);
 }
 
 function setNpcState(npc, state) {
@@ -2232,7 +2233,7 @@ function nextNpcState(state) {
 
 function resetNpcCombat(npc, initial) {
     npc.aiState = 'attack';
-    npc.stateTimer = initial ? rand(2.0, 3.5) : rand(2.5, 4.0);
+    npc.stateTimer = initial ? rand(3.5, 5.0) : rand(4.0, 6.0);
     npc.fireCooldown = initial ? rand(0.8, 1.8) : rand(0.5, 1.2);
     npc.orbitDir = Math.random() < 0.5 ? -1 : 1;
     npc.evadeDir = Math.random() < 0.5 ? -1 : 1;
@@ -2240,6 +2241,7 @@ function resetNpcCombat(npc, initial) {
     npc.gunFlashTime = 0;
     npc.radarContacts = 0;
     npc.radarPlayer = false;
+    npc.offscreenTimer = 0;
     if (npc.gunFlash) npc.gunFlash.visible = false;
 }
 
@@ -2584,6 +2586,33 @@ function updateNpcs(dt) {
         _npcSide.crossVectors(_npcToPlayer, WORLD_UP);
         if (_npcSide.lengthSq() < 1e-6) _npcSide.set(1, 0, 0);
         _npcSide.normalize();
+        _npcScreenRight.crossVectors(_forward, WORLD_UP);
+        if (_npcScreenRight.lengthSq() < 1e-6) _npcScreenRight.set(1, 0, 0);
+        _npcScreenRight.normalize();
+
+        /* Arcade safety: if a slower NPC trails out of the forward view for
+           too long, bring it back as a fresh pass instead of letting it
+           disappear behind the player. Lateral offset must be measured
+           against the player's forward axis, not the line-of-sight side. */
+        const lateral = _npcAway.dot(_npcScreenRight) * dist;
+        const forwardDot = _forward.dot(_npcAway);
+        npc.offscreenTimer = (forwardDot < 0.18 || Math.abs(lateral) > 430 || dist > 1700)
+            ? (npc.offscreenTimer || 0) + dt
+            : 0;
+        if (npc.offscreenTimer > 2.0) {
+            const passDist = rand(620, 900);
+            const passSide = rand(-220, 220);
+            npc.group.position.copy(aircraft.position)
+                .addScaledVector(_forward, passDist)
+                .addScaledVector(_npcScreenRight, passSide);
+            npc.group.position.y = clamp(npc.group.position.y, 250, 2600);
+            npc.dir.copy(aircraft.position).sub(npc.group.position).normalize();
+            npc.speed = NPC_ATTACK_SPEED;
+            npc.aiState = 'reengage';
+            npc.stateTimer = rand(1.0, 1.5);
+            npc.offscreenTimer = 0;
+            npc.bank = 0;
+        }
 
         /* The states cycle independently: attack → break → orbit → re-engage. */
         npc.stateTimer -= dt;
@@ -2603,7 +2632,9 @@ function updateNpcs(dt) {
             }
         }
 
-        if (npc.aiState === 'attack' && dist < 210) {
+        if (dist < 420 && npc.aiState !== 'break') {
+            /* Never let an overshoot turn into a fly-through; start the
+               escape early enough for the low turn rate to matter. */
             setNpcState(npc, 'break');
         } else if (npc.aiState === 'reengage' && dist < 900) {
             setNpcState(npc, 'attack');
@@ -2613,30 +2644,67 @@ function updateNpcs(dt) {
         let turnRate;
         let weave = 0;
 
+        /* Keep a standoff band: never fly through the player and never trail far behind. */
+        const radial = clamp((dist - 550) / 350, -0.55, 0.80);
+
         if (npc.aiState === 'attack') {
-            _npcDesired.copy(_npcToPlayer);
+            _npcDesired.copy(_npcToPlayer).multiplyScalar(radial);
             weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * NPC_ATTACK_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_ATTACK_SPEED;
             turnRate = NPC_ATTACK_TURN;
         } else if (npc.aiState === 'break') {
-            _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * NPC_BREAK_WEAVE);
+            /* Short escape only when close; otherwise a tiny jink in place. */
+            const escape = dist < 500 ? 0.85 : 0.25;
+            _npcDesired.copy(_npcAway).multiplyScalar(escape)
+                .addScaledVector(_npcToPlayer, 0.15)
+                .addScaledVector(_npcSide, npc.evadeDir * NPC_BREAK_WEAVE);
             weave = npc.evadeDir * NPC_BREAK_WEAVE;
             targetSpeed = NPC_BREAK_SPEED;
             turnRate = NPC_BREAK_TURN;
         } else if (npc.aiState === 'orbit') {
-            _npcDesired.copy(_npcSide).multiplyScalar(npc.orbitDir);
-            _npcDesired.addScaledVector(_npcToPlayer, clamp((dist - 650) / 600, -0.5, 0.5));
-            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.06;
+            /* Hold the ring instead of sweeping across the screen. */
+            _npcDesired.copy(_npcToPlayer).multiplyScalar(radial)
+                .addScaledVector(_npcSide, npc.orbitDir * 0.26);
+            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.03;
             weave = npc.orbitDir * NPC_ORBIT_WEAVE;
             targetSpeed = NPC_ORBIT_SPEED;
             turnRate = NPC_ORBIT_TURN;
         } else {
-            _npcDesired.copy(_npcToPlayer);
+            const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
+            _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
             weave = Math.sin(elapsed * 1.4 + npc.index) * NPC_REENGAGE_WEAVE;
             _npcDesired.addScaledVector(_npcSide, weave);
             targetSpeed = NPC_REENGAGE_SPEED;
             turnRate = NPC_REENGAGE_TURN;
+        }
+
+        /* Keep the pass near the forward axis; the AI may steer toward the
+           player while still carrying a lot of sideways momentum. */
+        _npcDesired.addScaledVector(_npcScreenRight, -clamp(lateral / 260, -1.2, 1.2) * 0.7);
+
+        /* _npcAway points from the player toward the NPC, so it is the
+           correct vector for a forward-camera leash. */
+        if (_forward.dot(_npcAway) < 0.10 || dist > 1600) {
+            if (npc.aiState !== 'break' || dist > 1600) {
+                npc.aiState = 'reengage';
+                npc.stateTimer = Math.max(npc.stateTimer, 0.6);
+            }
+            _npcDesired.copy(_npcToPlayer);
+            turnRate = Math.max(turnRate, 0.9);
+        }
+
+        if (_forward.dot(_npcAway) < -0.2) {
+            _npcDesired.copy(_npcToPlayer);
+            turnRate = 1.1;
+        }
+
+        if (dist < 320) {
+            /* Close-range escape: turn away without teleporting. */
+            _npcDesired.copy(_npcAway)
+                .addScaledVector(_npcSide, npc.evadeDir * 0.25);
+            turnRate = 1.2;
+            targetSpeed = NPC_BREAK_SPEED;
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
@@ -3216,7 +3284,7 @@ function damageNpc(npc, amount, hitPoint) {
         /* A hit breaks the attack; low HP extends the escape before re-engaging. */
         const low = npc.hp <= NPC_MAX_HP * 0.35;
         setNpcState(npc, 'break');
-        npc.panicTimer = low ? 2.4 : 1.2;
+        npc.panicTimer = low ? 1.2 : 0.7;
         npc.stateTimer = Math.max(npc.stateTimer, npc.panicTimer);
         showHitMarker(false);
     }
