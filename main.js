@@ -94,7 +94,9 @@ const NPC_ATTACK_WEAVE = 0.008;
 const NPC_BREAK_WEAVE = 0.015;
 const NPC_ORBIT_WEAVE = 0.02;
 const NPC_REENGAGE_WEAVE = 0.008;
-const NPC_CHASE_WEAVE = 0.05;   /* visible but still readable jink while chased */
+const NPC_CHASE_WEAVE = 0.45;      /* lateral component, ≈24° */
+const NPC_CHASE_WEAVE_Y = 0.20;    /* vertical component, ≈11° */
+/* Combined peak ≈25–28° off the player's heading, in 3D. */
 const NPC_SPEED_RESPONSE = 0.35;
 const NPC_BANK_FACTOR = 0.35;
 const NPC_BANK_MAX = 0.25;
@@ -2656,9 +2658,7 @@ function updateNpcs(dt) {
                 /* Fly roughly parallel to the player and let the small jink
                    do the evading; never turn broadside out of view. */
                 _npcDesired.copy(_forward)
-                    .addScaledVector(_npcScreenRight,
-                        npc.evadeDir * 0.06
-                        + Math.sin(elapsed * 0.9 + npc.index) * NPC_CHASE_WEAVE);
+                    .addScaledVector(_npcScreenRight, npc.evadeDir * 0.06);
                 targetSpeed = NPC_MAX_SPEED;
                 turnRate = 0.50;
             } else {
@@ -2674,9 +2674,7 @@ function updateNpcs(dt) {
         } else if (npc.aiState === 'orbit') {
             if (chased) {
                 _npcDesired.copy(_forward)
-                    .addScaledVector(_npcScreenRight,
-                        npc.orbitDir * 0.08
-                        + Math.sin(elapsed * 0.8 + npc.index) * NPC_CHASE_WEAVE);
+                    .addScaledVector(_npcScreenRight, npc.orbitDir * 0.08);
                 targetSpeed = NPC_MAX_SPEED;
                 turnRate = 0.50;
             } else {
@@ -2725,6 +2723,19 @@ function updateNpcs(dt) {
                 .addScaledVector(_npcSide, npc.evadeDir * 0.25);
             turnRate = 1.2;
             targetSpeed = NPC_BREAK_SPEED;
+        }
+
+        /* Chase weave wins over state/leash goals. The NPC must keep flying
+           roughly where the player is flying; the lateral/vertical swing
+           peaks at roughly 25–28° in 3D and cannot spin it around. */
+        if (chased) {
+            const swing = Math.sin(elapsed * 0.9 + npc.index * 1.3);
+            const swingY = Math.sin(elapsed * 0.68 + npc.index * 2.1);
+            _npcDesired.copy(_forward)
+                .addScaledVector(_npcScreenRight, swing * NPC_CHASE_WEAVE)
+                .addScaledVector(WORLD_UP, swingY * NPC_CHASE_WEAVE_Y);
+            targetSpeed = NPC_MAX_SPEED;
+            turnRate = Math.max(turnRate, 0.55);
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
