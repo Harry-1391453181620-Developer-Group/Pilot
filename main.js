@@ -130,6 +130,19 @@ const cloudAmountScale = cloudAmount / 100;
 const cloudCoverageScale = 0.15 + cloudAmountScale * 0.85;
 const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
 
+/* Simple = the current readable duel AI. Hard = the original aggressive
+   NPC behaviour (faster turns, wider evasions, no readability constraints). */
+const DIFFICULTY_KEY = 'pilot.difficulty';
+function readDifficulty() {
+    try {
+        return localStorage.getItem(DIFFICULTY_KEY) === 'hard' ? 'hard' : 'simple';
+    } catch (_) {
+        return 'simple';
+    }
+}
+const difficulty = readDifficulty();
+const hardDifficulty = difficulty === 'hard';
+
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const LOCAL_Z = new THREE.Vector3(0, 0, 1);
 
@@ -2216,6 +2229,12 @@ const _npcShotDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
+    if (hardDifficulty) {
+        if (state === 'attack') return rand(3.5, 5.0);
+        if (state === 'break') return rand(2.0, 3.5);
+        if (state === 'orbit') return rand(2.0, 4.0);
+        return rand(1.5, 2.5);
+    }
     if (state === 'attack') return rand(5.5, 7.5);
     if (state === 'break') return rand(1.0, 1.6);
     if (state === 'orbit') return rand(1.5, 2.5);
@@ -2606,7 +2625,7 @@ function updateNpcs(dt) {
         /* Any non-perpendicular heading qualifies. abs() makes same-direction
            (+1) and opposite-direction (-1) equivalent. */
         const parallelHeading = Math.abs(headingDot) > 1e-6;
-        const chased = forwardDot > 0.0 && dist < 3000
+        const chased = !hardDifficulty && forwardDot > 0.0 && dist < 3000
             && state.speed > 50 && parallelHeading;
         const closeChase = chased && dist < 750;
         npc.chased = chased;
@@ -2630,9 +2649,8 @@ function updateNpcs(dt) {
             }
         }
 
-        if (dist < 420 && npc.aiState !== 'break') {
-            /* Never let an overshoot turn into a fly-through; start the
-               escape early enough for the low turn rate to matter. */
+        if (dist < (hardDifficulty ? 210 : 420) && npc.aiState !== 'break') {
+            /* Simple mode escapes early; hard mode uses the original 210 m trigger. */
             setNpcState(npc, 'break');
         } else if (npc.aiState === 'reengage' && dist < 900) {
             setNpcState(npc, 'attack');
@@ -2643,20 +2661,33 @@ function updateNpcs(dt) {
         let weave = 0;
 
         /* Keep a standoff band: never fly through the player and never trail far behind. */
-        const radial = clamp((dist - 550) / 350, -0.55, 0.80);
+        const radial = hardDifficulty ? 1 : clamp((dist - 550) / 350, -0.55, 0.80);
 
         if (npc.aiState === 'attack') {
-            _npcDesired.copy(_npcToPlayer).multiplyScalar(radial);
-            /* While being chased, bias the run along the player's flight
-               direction instead of cutting across the camera. */
-            if (closeChase) _npcDesired.addScaledVector(_forward, 0.55);
-            weave = Math.sin(elapsed * 1.8 + npc.index * 1.7)
-                * (closeChase ? 0.022 : NPC_ATTACK_WEAVE);
-            _npcDesired.addScaledVector(_npcSide, weave);
-            targetSpeed = NPC_ATTACK_SPEED;
-            turnRate = NPC_ATTACK_TURN;
+            if (hardDifficulty) {
+                _npcDesired.copy(_npcToPlayer);
+                weave = Math.sin(elapsed * 1.8 + npc.index * 1.7) * 0.16;
+                _npcDesired.addScaledVector(_npcSide, weave);
+                targetSpeed = NPC_ATTACK_SPEED;
+                turnRate = 1.9;
+            } else {
+                _npcDesired.copy(_npcToPlayer).multiplyScalar(radial);
+                /* While being chased, bias the run along the player's flight
+                   direction instead of cutting across the camera. */
+                if (closeChase) _npcDesired.addScaledVector(_forward, 0.55);
+                weave = Math.sin(elapsed * 1.8 + npc.index * 1.7)
+                    * (closeChase ? 0.022 : NPC_ATTACK_WEAVE);
+                _npcDesired.addScaledVector(_npcSide, weave);
+                targetSpeed = NPC_ATTACK_SPEED;
+                turnRate = NPC_ATTACK_TURN;
+            }
         } else if (npc.aiState === 'break') {
-            if (closeChase) {
+            if (hardDifficulty) {
+                _npcDesired.copy(_npcAway).addScaledVector(_npcSide, npc.evadeDir * 0.58);
+                weave = npc.evadeDir * 0.58;
+                targetSpeed = NPC_BREAK_SPEED;
+                turnRate = 2.7;
+            } else if (closeChase) {
                 /* Fly roughly parallel to the player and let the small jink
                    do the evading; never turn broadside out of view. */
                 _npcDesired.copy(_forward)
@@ -2672,9 +2703,16 @@ function updateNpcs(dt) {
                 targetSpeed = NPC_BREAK_SPEED;
                 turnRate = NPC_BREAK_TURN;
             }
-            weave = npc.evadeDir * NPC_BREAK_WEAVE;
+            if (!hardDifficulty) weave = npc.evadeDir * NPC_BREAK_WEAVE;
         } else if (npc.aiState === 'orbit') {
-            if (closeChase) {
+            if (hardDifficulty) {
+                _npcDesired.copy(_npcSide).multiplyScalar(npc.orbitDir);
+                _npcDesired.addScaledVector(_npcToPlayer, clamp((dist - 650) / 600, -0.5, 0.5));
+                _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.10;
+                weave = npc.orbitDir * 0.55;
+                targetSpeed = NPC_ORBIT_SPEED;
+                turnRate = 1.7;
+            } else if (closeChase) {
                 _npcDesired.copy(_forward)
                     .addScaledVector(_npcScreenRight, npc.orbitDir * 0.08);
                 targetSpeed = NPC_MAX_SPEED;
@@ -2686,89 +2724,99 @@ function updateNpcs(dt) {
                 targetSpeed = NPC_ORBIT_SPEED;
                 turnRate = NPC_ORBIT_TURN;
             }
-            _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.02;
-            weave = npc.orbitDir * NPC_ORBIT_WEAVE;
+            if (!hardDifficulty) _npcDesired.y += Math.sin(elapsed * 1.2 + npc.index) * 0.02;
+            if (!hardDifficulty) weave = npc.orbitDir * NPC_ORBIT_WEAVE;
         } else {
-            const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
-            _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
-            if (closeChase) _npcDesired.addScaledVector(_forward, 0.45);
-            weave = Math.sin(elapsed * 1.4 + npc.index)
-                * (closeChase ? 0.016 : NPC_REENGAGE_WEAVE);
-            _npcDesired.addScaledVector(_npcSide, weave);
-            targetSpeed = NPC_REENGAGE_SPEED;
-            turnRate = NPC_REENGAGE_TURN;
-        }
-
-        /* Keep the pass near the forward axis; the AI may steer toward the
-           player while still carrying a lot of sideways momentum. */
-        _npcDesired.addScaledVector(_npcScreenRight, -clamp(lateral / 260, -1.2, 1.2) * 0.7);
-
-        /* _npcAway points from the player toward the NPC, so it is the
-           correct vector for a forward-camera leash. */
-        if ((!chased || closeChase) && (_forward.dot(_npcAway) < 0.10 || dist > 1600)) {
-            if (npc.aiState !== 'break' || dist > 1600) {
-                npc.aiState = 'reengage';
-                npc.stateTimer = Math.max(npc.stateTimer, 0.6);
+            if (hardDifficulty) {
+                _npcDesired.copy(_npcToPlayer);
+                weave = Math.sin(elapsed * 1.4 + npc.index) * 0.12;
+                _npcDesired.addScaledVector(_npcSide, weave);
+                targetSpeed = NPC_REENGAGE_SPEED;
+                turnRate = 2.0;
+            } else {
+                const reengageRadial = clamp((dist - 600) / 300, -0.45, 0.80);
+                _npcDesired.copy(_npcToPlayer).multiplyScalar(reengageRadial);
+                if (closeChase) _npcDesired.addScaledVector(_forward, 0.45);
+                weave = Math.sin(elapsed * 1.4 + npc.index)
+                    * (closeChase ? 0.016 : NPC_REENGAGE_WEAVE);
+                _npcDesired.addScaledVector(_npcSide, weave);
+                targetSpeed = NPC_REENGAGE_SPEED;
+                turnRate = NPC_REENGAGE_TURN;
             }
-            _npcDesired.copy(_npcToPlayer);
-            turnRate = Math.max(turnRate, 0.9);
         }
 
-        if (_forward.dot(_npcAway) < -0.2) {
-            _npcDesired.copy(_npcToPlayer);
-            turnRate = 1.1;
-        }
+        if (!hardDifficulty) {
+            /* Keep the pass near the forward axis; the AI may steer toward the
+               player while still carrying a lot of sideways momentum. */
+            _npcDesired.addScaledVector(_npcScreenRight, -clamp(lateral / 260, -1.2, 1.2) * 0.7);
 
-        if (dist < 320) {
-            /* Close-range escape: turn away without teleporting. */
-            _npcDesired.copy(_npcAway)
-                .addScaledVector(_npcSide, npc.evadeDir * 0.25);
-            turnRate = 1.2;
-            targetSpeed = NPC_BREAK_SPEED;
-        }
+            /* _npcAway points from the player toward the NPC, so it is the
+               correct vector for a forward-camera leash. */
+            if ((!chased || closeChase) && (_forward.dot(_npcAway) < 0.10 || dist > 1600)) {
+                if (npc.aiState !== 'break' || dist > 1600) {
+                    npc.aiState = 'reengage';
+                    npc.stateTimer = Math.max(npc.stateTimer, 0.6);
+                }
+                _npcDesired.copy(_npcToPlayer);
+                turnRate = Math.max(turnRate, 0.9);
+            }
 
-        /* Close-range chase weave wins over state/leash goals. Inside 750 m
-           the NPC swings 45–70° in 3D; beyond 750 m it is free to manoeuvre
-           with its normal duel AI instead of being pinned to the heading. */
-        if (closeChase) {
-            const swing = Math.sin(elapsed * 0.9 + npc.index * 1.3);
-            const swingY = Math.sin(elapsed * 0.68 + npc.index * 2.1);
-            _npcDesired.copy(_forward)
-                .addScaledVector(_npcScreenRight, swing * NPC_CHASE_WEAVE)
-                .addScaledVector(WORLD_UP, swingY * NPC_CHASE_WEAVE_Y);
-            targetSpeed = NPC_MAX_SPEED;
-            turnRate = Math.max(turnRate, 0.85);
-        }
+            if (_forward.dot(_npcAway) < -0.2) {
+                _npcDesired.copy(_npcToPlayer);
+                turnRate = 1.1;
+            }
 
-        /* Hold the duel inside 400–850 m. This is steering only (no snaps):
-           a soft correction around 625 m, with a stronger radial command and
-           faster turn if the aircraft crosses a hard bound. */
-        const standoffError = dist - 625;
-        _npcDesired.addScaledVector(_npcAway, -clamp(standoffError / 225, -1.5, 1.5) * 0.55);
-        if (dist < 400) {
-            _npcDesired.addScaledVector(_npcAway, 1.25);
-            targetSpeed = Math.max(targetSpeed, NPC_BREAK_SPEED);
-            turnRate = Math.max(turnRate, 1.0);
-        } else if (dist > 850) {
-            _npcDesired.addScaledVector(_npcAway, -1.25);
-            targetSpeed = Math.max(targetSpeed, NPC_REENGAGE_SPEED);
-            turnRate = Math.max(turnRate, 0.9);
-        }
+            if (dist < 320) {
+                /* Close-range escape: turn away without teleporting. */
+                _npcDesired.copy(_npcAway)
+                    .addScaledVector(_npcSide, npc.evadeDir * 0.25);
+                turnRate = 1.2;
+                targetSpeed = NPC_BREAK_SPEED;
+            }
 
-        /* The player is much faster. If it is closing on a nearby NPC, a
-           radial "fly away" command cannot maintain the standoff by itself,
-           so add a hard lateral/vertical jink before the gap collapses. */
-        const closingSpeed = -_npcToPlayer.dot(
-            _forward.clone().multiplyScalar(state.speed)
-                .sub(npc.dir.clone().multiplyScalar(npc.speed))
-        );
-        if (dist < 850 && closingSpeed > 0) {
-            const urgency = clamp((850 - dist) / 300, 0, 1);
-            _npcDesired.addScaledVector(_npcScreenRight, npc.evadeDir * (1.4 + urgency * 1.4));
-            _npcDesired.addScaledVector(WORLD_UP, 0.32 + urgency * 0.30);
-            _npcDesired.addScaledVector(_npcAway, 0.9);
-            targetSpeed = NPC_MAX_SPEED;
-            turnRate = Math.max(turnRate, 1.15 + urgency * 0.5);
+            /* Close-range chase weave wins over state/leash goals. Inside 750 m
+               the NPC swings 45–70° in 3D; beyond 750 m it is free to manoeuvre
+               with its normal duel AI instead of being pinned to the heading. */
+            if (closeChase) {
+                const swing = Math.sin(elapsed * 0.9 + npc.index * 1.3);
+                const swingY = Math.sin(elapsed * 0.68 + npc.index * 2.1);
+                _npcDesired.copy(_forward)
+                    .addScaledVector(_npcScreenRight, swing * NPC_CHASE_WEAVE)
+                    .addScaledVector(WORLD_UP, swingY * NPC_CHASE_WEAVE_Y);
+                targetSpeed = NPC_MAX_SPEED;
+                turnRate = Math.max(turnRate, 0.85);
+            }
+
+            /* Hold the duel inside 400–850 m. This is steering only (no snaps):
+               a soft correction around 625 m, with a stronger radial command and
+               faster turn if the aircraft crosses a hard bound. */
+            const standoffError = dist - 625;
+            _npcDesired.addScaledVector(_npcAway, -clamp(standoffError / 225, -1.5, 1.5) * 0.55);
+            if (dist < 400) {
+                _npcDesired.addScaledVector(_npcAway, 1.25);
+                targetSpeed = Math.max(targetSpeed, NPC_BREAK_SPEED);
+                turnRate = Math.max(turnRate, 1.0);
+            } else if (dist > 850) {
+                _npcDesired.addScaledVector(_npcAway, -1.25);
+                targetSpeed = Math.max(targetSpeed, NPC_REENGAGE_SPEED);
+                turnRate = Math.max(turnRate, 0.9);
+            }
+
+            /* The player is much faster. If it is closing on a nearby NPC, a
+               radial "fly away" command cannot maintain the standoff by itself,
+               so add a hard lateral/vertical jink before the gap collapses. */
+            const closingSpeed = -_npcToPlayer.dot(
+                _forward.clone().multiplyScalar(state.speed)
+                    .sub(npc.dir.clone().multiplyScalar(npc.speed))
+            );
+            if (dist < 850 && closingSpeed > 0) {
+                const urgency = clamp((850 - dist) / 300, 0, 1);
+                _npcDesired.addScaledVector(_npcScreenRight, npc.evadeDir * (1.4 + urgency * 1.4));
+                _npcDesired.addScaledVector(WORLD_UP, 0.32 + urgency * 0.30);
+                _npcDesired.addScaledVector(_npcAway, 0.9);
+                targetSpeed = NPC_MAX_SPEED;
+                turnRate = Math.max(turnRate, 1.15 + urgency * 0.5);
+            }
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
@@ -2779,18 +2827,20 @@ function updateNpcs(dt) {
 
         npc.dir.lerp(_npcDesired, 1 - Math.exp(-dt * turnRate)).normalize();
 
-        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * NPC_SPEED_RESPONSE));
+        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (hardDifficulty ? 1.5 : NPC_SPEED_RESPONSE)));
         npc.speed = clamp(npc.speed, NPC_MIN_SPEED, NPC_MAX_SPEED);
         npc.group.position.addScaledVector(npc.dir, npc.speed * dt);
 
-        /* Soft minimum-distance constraint: if the faster player is about to
-           overrun the NPC, ease it outward continuously. This is not a
-           teleport; the correction is capped at the frame's normal travel
-           distance and only applies below the 400 m floor. */
-        const floorDist = npc.group.position.distanceTo(aircraft.position);
-        if (floorDist < 400) {
-            const push = Math.min((400 - floorDist) * 0.55, 65 * dt);
-            npc.group.position.addScaledVector(_npcAway, push);
+        if (!hardDifficulty) {
+            /* Soft minimum-distance constraint: if the faster player is about to
+               overrun the NPC, ease it outward continuously. This is not a
+               teleport; the correction is capped at the frame's normal travel
+               distance and only applies below the 400 m floor. */
+            const floorDist = npc.group.position.distanceTo(aircraft.position);
+            if (floorDist < 400) {
+                const push = Math.min((400 - floorDist) * 0.55, 65 * dt);
+                npc.group.position.addScaledVector(_npcAway, push);
+            }
         }
 
         if (npc.group.position.y <= 8) {
@@ -2807,7 +2857,9 @@ function updateNpcs(dt) {
         _npcMat4.lookAt(npc.group.position, _npcLook, WORLD_UP);
         npc.group.quaternion.setFromRotationMatrix(_npcMat4);
 
-        npc.bank += (clamp(-weave * NPC_BANK_FACTOR, -NPC_BANK_MAX, NPC_BANK_MAX) - npc.bank) *
+        npc.bank += (clamp(-weave * (hardDifficulty ? 1.15 : NPC_BANK_FACTOR),
+            -(hardDifficulty ? 0.95 : NPC_BANK_MAX),
+            hardDifficulty ? 0.95 : NPC_BANK_MAX) - npc.bank) *
             (1 - Math.exp(-dt * 1.8));
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
@@ -3971,6 +4023,7 @@ window.__flightDebug = {
     clouds: cloudSets,
     volumetricClouds,
     cloudAmount,
+    difficulty,
     get activeCloudTypes() { return activeCloudTypes; },
     lightning: lightningState,
     lightningBolts,

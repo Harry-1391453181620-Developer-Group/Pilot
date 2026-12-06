@@ -64,7 +64,9 @@ speed, altitude, and health while weather and daylight change around you.
   cloud-population slider runs from 0–100% (plus No clouds/Sparse/Light/Balanced/Full presets),
   persists in `localStorage`, and is applied on the next flight load. At 0% the volumetric
   field and rain lightning are disabled; density, coverage and active cloud-type count scale
-  with the value. Flight, radar and combat settings are unaffected.
+  with the value. The same page has a **Threat profile**: Simple is the current readable duel
+  AI; Hard restores the original aggressive fighters (faster turns, wider evasions, no
+  readability leash). Flight, radar and weather settings are unaffected.
 - **Desktop and touch controls** — keyboard fallback plus touch joystick, throttle buttons,
   fire button, and one-finger canvas steering.
 
@@ -138,7 +140,7 @@ The lower-left radar is player-centered and heading-up. The four rings are 1 km 
 ```text
 Pilot/
 ├─ index.html          HUD, overlays, import map, settings button
-├─ settings.html       cloud-population settings page
+├─ settings.html       cloud-population and threat-profile settings page
 ├─ style.css           HUD, settings button, touch controls, responsive layout
 ├─ main.js             scene, flight model, weather, clouds, AI, combat, radar
 ├─ static-server.js    zero-dependency local server
@@ -151,6 +153,11 @@ Pilot/
 Use the gear button in the top-right of the flight view (or open `/settings.html`) to choose the
 cloud population. The setting is stored under `pilot.cloudAmount` in browser localStorage and is
 read when the game loads.
+
+Below it, **Threat profile** stores `pilot.difficulty` (`simple` or `hard`). Simple is the
+current balanced duel AI; Hard restores the original aggressive NPC behaviour — faster turn
+rates, wide evasions, shorter state durations and no forward-view/standoff readability
+constraints. The profile is read on the next flight load.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
