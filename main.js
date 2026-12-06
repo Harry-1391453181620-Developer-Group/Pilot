@@ -317,7 +317,14 @@ const groundTex = makeGridTexture();
 
 const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
-    new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.75, metalness: 0.15 })
+    // Lambert avoids the grazing-angle sun highlight that turned the flat ocean
+    // into horizontal orange/black strips at twilight. A faint emissive tint
+    // keeps the horizon readable after sunset without washing out daylight.
+    new THREE.MeshLambertMaterial({
+        map: groundTex,
+        emissive: 0x08131f,
+        emissiveIntensity: 0.55
+    })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
@@ -940,21 +947,33 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
             fragColor = vec4(0.); return;
         }
         if (t1 <= t0) { fragColor = vec4(0.); return; }
-        float stepLen = (t1 - t0) / 64.0;
-        float t = t0 + stepLen * hash12(gl_FragCoord.xy + fract(uTime) * 17.0);
+        /* Non-uniform march: spend 16 samples on the first 1.3 km so low
+           altitude cloud bases have real vertical structure, then 48 samples
+           across the rest of the slab. Total cost is unchanged. */
+        float nearEnd = min(t1, t0 + 1300.0);
+        float nearSpan = max(nearEnd - t0, 1e-3);
+        float farSpan = max(t1 - nearEnd, 1e-3);
+        float jitter = hash12(gl_FragCoord.xy + fract(uTime) * 17.0);
         float cameraVeil = smoothstep(.002, .038, density(uCamPos)) * .92;
         vec3 accum = vec3(0.);
         float trans = 1.;
         float mu = max(dot(rd, uSunDir), 0.);
         float phase = .55 + .9 * pow(mu, 8.);
         for (int i = 0; i < 64; i++) {
+            float t;
+            float dt;
+            if (i < 16) {
+                float s = (float(i) + jitter) / 16.0;
+                t = t0 + nearSpan * s;
+                dt = nearSpan / 16.0;
+            } else {
+                float s = (float(i - 16) + jitter) / 48.0;
+                t = nearEnd + farSpan * s;
+                dt = farSpan / 48.0;
+            }
             vec3 p = uCamPos + rd * t;
             /* Exact empty-space skip: the birth clear pocket is zero density. */
-            if (distance(p, uSpawn) < 420.0) {
-                t += stepLen;
-                if (t > t1) break;
-                continue;
-            }
+            if (distance(p, uSpawn) < 420.0) continue;
             float dens = density(p);
             if (dens > .002) {
                 float lightT = 1.;
@@ -973,14 +992,12 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
                 float lum = dot(col, vec3(.299, .587, .114));
                 col = mix(vec3(lum), col, .34);
                 col = clamp(col, 0., 1.);
-                float ext = exp(-dens * stepLen * uAbsorb);
+                float ext = exp(-dens * dt * uAbsorb);
                 float a = trans * (1. - ext);
                 accum += col * a;
                 trans *= ext;
                 if (trans < .015) break;
             }
-            t += stepLen;
-            if (t > t1) break;
         }
         vec3 finalRgb = mix(accum, vec3(.93, .95, .98), cameraVeil);
         float alpha = max(1. - trans, cameraVeil);
@@ -4083,6 +4100,11 @@ window.__flightDebug = {
     updateRegen,
     updateNpcRadar,
     updateNpcs,
+    setTimeOfDay(value) {
+        const v = Number(value);
+        timeOfDay = Number.isFinite(v) ? ((v % 1) + 1) % 1 : 0;
+    },
+    get timeOfDay() { return timeOfDay; },
     get npcShotsFired() { return npcShotsFired; },
     get pointerLocked() { return pointerLocked; },
     get touchDevice() { return isTouchDevice; },

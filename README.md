@@ -185,6 +185,12 @@ and reloads so the new HP/difficulty takes effect.
   empty regions are skipped. Clear, rain and fog weather drive the cloud mix; entering a dense
   cloud produces a white-out while the HUD stays readable. Lightning is a pooled line/glow
   effect in rain and has no collision or damage path.
+- The flat ocean uses an unlit-diffuse Lambert surface rather than a metallic standard
+  material, so a low sun cannot smear grazing-angle highlights into horizontal bands. A faint
+  emissive tint keeps the horizon readable after sunset.
+- The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
+  the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
+  depth samples without increasing the total step count.
 - The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.
 - The static server binds to `127.0.0.1`; it is intended for local development and play.
 - To use the game offline, download Three.js 0.161.0 and update the import map to your local
