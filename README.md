@@ -43,12 +43,13 @@ speed, altitude, and health while weather and daylight change around you.
   gun, 25 damage per hit, and a maximum of two shots per second. They cycle between attack,
   break, orbit, and re-engage instead of simply chasing or fleeing. Their turns, break weave,
   bank and speed changes are deliberately limited so they remain readable targets rather than
-  constant evasive acrobats. They fight in a 300–850 m standoff band, break early instead of
+  constant evasive acrobats. They fight in a 400–850 m standoff band, break early instead of
   flying through the player, and steer back into the forward view rather than teleporting.
   Chase state also requires the NPC ahead and not perpendicular to the player's heading;
   same-direction and opposite-direction passes both count, a pure sideways cross does not.
-  Once established, the NPC uses a slow 3-D jink of roughly 25° (about 24° lateral plus
-  11° vertical), keeping it visibly evasive without snapping out of frame.
+  Inside 750 m a chased NPC uses a wide 3-D jink of roughly 45–70° (about 57° lateral plus
+  10–14° vertical); beyond 750 m it is free to manoeuvre normally instead of being pinned to
+  the player's heading. A soft distance floor prevents close head-on overruns.
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
   ticks: +5 HP and +1 HP respectively.
 - **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire
