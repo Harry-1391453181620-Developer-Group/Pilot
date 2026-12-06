@@ -2594,11 +2594,15 @@ function updateNpcs(dt) {
            view; corrections are applied through heading, not position. */
         const lateral = _npcAway.dot(_npcScreenRight) * dist;
         const forwardDot = _forward.dot(_npcAway);
-        /* Erring on the side of "chased" keeps the duel readable: the NPC
-           flies roughly parallel instead of turning into the player. This
-           deliberately covers just-off-axis and recently-hit cases. */
-        const chased = (forwardDot > -0.12 && dist < 3000 && state.speed > 50)
-            || (npc.panicTimer > 0 && dist < 3200);
+        /* Direction-aware chase test:
+           - the NPC must be in front of the player;
+           - player and NPC must be travelling along roughly the same line,
+             either the same way or head-on (abs() treats 0° and 180° alike);
+           - a pure sideways cross does not count as being chased. */
+        const headingDot = _forward.dot(npc.dir);
+        const parallelHeading = Math.abs(headingDot) > 0.05;
+        const chased = forwardDot > 0.0 && dist < 3000
+            && state.speed > 50 && parallelHeading;
         npc.chased = chased;
 
         /* The states cycle independently: attack → break → orbit → re-engage. */

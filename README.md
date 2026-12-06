@@ -45,6 +45,8 @@ speed, altitude, and health while weather and daylight change around you.
   bank and speed changes are deliberately limited so they remain readable targets rather than
   constant evasive acrobats. They fight in a 300–850 m standoff band, break early instead of
   flying through the player, and steer back into the forward view rather than teleporting.
+  Chase state also requires the NPC ahead and roughly parallel/anti-parallel to the player's
+  heading; a pure sideways cross does not count.
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
   ticks: +5 HP and +1 HP respectively.
 - **Crash sequences** — a shot-down aircraft falls with an uncontrolled twist, trailing fire
