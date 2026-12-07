@@ -309,31 +309,31 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           </div>
           <div class="bay-grid">
             <label class="bay-option">
-              <input type="checkbox" data-bay="0" aria-label="Mount AIM-Σ in bay 1">
+              <input type="checkbox" data-bay="0" aria-label="Mount a missile in bay 1">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">01</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 1</span>
             </label>
             <label class="bay-option">
-              <input type="checkbox" data-bay="1" aria-label="Mount AIM-Σ in bay 2">
+              <input type="checkbox" data-bay="1" aria-label="Mount a missile in bay 2">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">02</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 2</span>
             </label>
             <label class="bay-option">
-              <input type="checkbox" data-bay="2" aria-label="Mount AIM-Σ in bay 3">
+              <input type="checkbox" data-bay="2" aria-label="Mount a missile in bay 3">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">03</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 3</span>
             </label>
             <label class="bay-option">
-              <input type="checkbox" data-bay="3" aria-label="Mount AIM-Σ in bay 4">
+              <input type="checkbox" data-bay="3" aria-label="Mount a missile in bay 4">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">04</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 4</span>
             </label>
           </div>
-          <p class="module-note">Four single-round bays reload independently every 5 game minutes. Keys 1–4 launch. Bay state is independent of the selected missile; choosing a type does not auto-load it.</p>
+          <p class="module-note">Four single-round bays reload independently every 10 game minutes. Keys 1–4 launch. Bay state is independent of the selected missile; choosing a type does not auto-load it.</p>
         </fieldset>
       </div>
 
-          <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>5 MIN/BAY</span></div>
+          <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>10 MIN/BAY</span></div>
     </section>
 
     <section class="card missile-lab" aria-labelledby="missile-lab-title">
@@ -342,7 +342,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           <span class="card-tag">Ordnance</span>
           <h2 id="missile-lab-title">Missile catalog</h2>
         </div>
-        <span class="head-index">01 / 01</span>
+        <span class="head-index" id="catalog-index">00 / 02</span>
       </div>
       <div class="missile-workbench">
         <div class="missile-catalog">
@@ -358,9 +358,14 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="mi-copy"><b>AIM-Σ</b><small>Active radar · 750 dmg</small></span>
               <span class="mi-state" id="state-aim-x">READY</span>
             </button>
+            <button type="button" class="missile-item" data-missile="aim-sx" role="option" aria-selected="false">
+              <span class="mi-index">02</span>
+              <span class="mi-copy"><b>AIM-ΣX</b><small>High-speed · 300 dmg</small></span>
+              <span class="mi-state" id="state-aim-sx">READY</span>
+            </button>
           </div>
           <p class="lab-note">The bay payload is independent of the airframe. Selecting a missile does not auto-load it; choose slots below.</p>
-          <div class="card-foot"><span>CATALOG · 1 MISSILE</span><span id="catalog-state">NO ORDNANCE</span></div>
+          <div class="card-foot"><span>CATALOG · 2 MISSILES</span><span id="catalog-state">NO ORDNANCE</span></div>
         </div>
 
         <div class="missile-stage" id="missile-stage">
@@ -380,15 +385,15 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
             <div class="stat"><dt>Flight time</dt><dd>—</dd></div>
             <div class="stat"><dt>Damage</dt><dd>—</dd></div>
             <div class="stat"><dt>Boost speed</dt><dd>—</dd></div>
+            <div class="stat"><dt>Boost accel</dt><dd>—</dd></div>
+            <div class="stat"><dt>Glide decel</dt><dd>—</dd></div>
             <div class="stat"><dt>Turn rate</dt><dd>—</dd></div>
             <div class="stat"><dt>45° turn</dt><dd>—</dd></div>
+            <div class="stat"><dt>Turn radius</dt><dd>—</dd></div>
+            <div class="stat"><dt>Lateral load</dt><dd>—</dd></div>
             <div class="stat"><dt>Turn cost</dt><dd>—</dd></div>
             <div class="stat"><dt>Turn budget</dt><dd>—</dd></div>
-            <div class="stat"><dt>Reload</dt><dd>—</dd></div>
             <div class="stat"><dt>Hit radius</dt><dd>—</dd></div>
-            <div class="stat"><dt>Bay load</dt><dd>—</dd></div>
-            <div class="stat"><dt>Guidance</dt><dd>—</dd></div>
-            <div class="stat"><dt>Motor</dt><dd>—</dd></div>
           </dl>
           <p class="readout-cost" id="missile-cost">Select a missile to see its full flight envelope.</p>
         </div>
@@ -493,8 +498,10 @@ const missileRole=document.getElementById('missile-role');
 const missileStats=document.getElementById('missile-stats');
 const missileCost=document.getElementById('missile-cost');
 const readoutCode=document.getElementById('readout-code');
+const catalogIndex=document.getElementById('catalog-index');
 const stateNone=document.getElementById('state-none');
 const stateAimX=document.getElementById('state-aim-x');
+const stateAimSX=document.getElementById('state-aim-sx');
 
 function normaliseLoadout(raw){
   const source=raw&&typeof raw==='object'?raw:{};
@@ -503,7 +510,7 @@ function normaliseLoadout(raw){
   return {
     version:1,
     engine:source.engine==='high'?'high':'low',
-    missileType:source.missileType==='aim-x'?'aim-x':null,
+    missileType:source.missileType&&Object.hasOwn(MISSILE_CATALOG,source.missileType)?source.missileType:null,
     bays:bays.map(Boolean)
   };
 }
@@ -536,22 +543,25 @@ function renderMissileReadout(){
     missileName.textContent='No ordnance';
     missileRole.textContent='Bay payload empty. The aircraft keeps its two internal machine guns.';
     readoutCode.textContent='—';
-    missileStats.innerHTML=Array.from({length:16},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
+    missileStats.innerHTML=Array.from({length:12},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
     missileCost.textContent='Select a missile to see its full flight envelope.';
     catalogState.textContent='NO ORDNANCE';
     previewStatus.textContent='NO ORDNANCE';
     stageIndex.textContent='00';
     stageTitle.textContent='GUNS / PREVIEW';
+    catalogIndex.textContent='00 / 02';
     stageEmpty.hidden=false;
     stateNone.textContent='ACTIVE';
     stateAimX.textContent='READY';
+    stateAimSX.textContent='READY';
     setPreviewMissile(null);
     return;
   }
   const m=missileMetrics(spec);
-  missileName.innerHTML='AIM-<em>Σ</em>';
+  const isSX=spec.id==='aim-sx';
+  missileName.innerHTML=isSX?'AIM-<em>ΣX</em>':'AIM-<em>Σ</em>';
   missileRole.textContent=spec.longName+' · '+spec.role;
-  readoutCode.textContent='M-01 / AIM-X';
+  readoutCode.textContent=isSX?'M-02 / AIM-SX':'M-01 / AIM-X';
   const stats=[
     ['Flight time','<dd>'+formatMinutes(spec.flightGameMinutes)+' game<small>'+formatSeconds(m.flightRealSeconds)+' s real</small></dd>'],
     ['Damage','<dd>'+spec.damage+'<small>single warhead</small></dd>'],
@@ -561,24 +571,22 @@ function renderMissileReadout(){
     ['Turn rate','<dd>'+spec.turnRate.toFixed(2)+' rad/s<small>'+m.turnRateDegrees.toFixed(1)+'°/s</small></dd>'],
     ['45° turn','<dd>'+m.turn45Seconds.toFixed(2)+' s<small>at full rate</small></dd>'],
     ['Turn radius','<dd>'+Math.round(m.turnRadius)+' m<small>at full rate</small></dd>'],
-    ['Lateral load','<dd>'+m.lateralG.toFixed(1)+' g<small>guidance limit</small></dd>'],
+    ['Lateral load','<dd>'+m.lateralG.toFixed(1)+' g<small>at full rate</small></dd>'],
     ['Turn cost','<dd>'+formatMinutes(spec.turnCostGameMinutesPer45)+' game<small>per 45° cumulative</small></dd>'],
     ['Turn budget','<dd>'+Math.round(m.turnBudgetDegrees)+'°<small>'+m.turn45Count+' × 45° before motor dry</small></dd>'],
-    ['Reload','<dd>'+formatMinutes(spec.reloadGameMinutes)+' game<small>'+formatSeconds(m.reloadRealSeconds)+' s real</small></dd>'],
-    ['Hit radius','<dd>'+spec.hitRadius+' m<small>proximity fuse</small></dd>'],
-    ['Bay load','<dd>'+spec.roundsPerBay+' round<small>per bay</small></dd>'],
-    ['Guidance','<dd>'+spec.guidance+'<small>launch and leave</small></dd>'],
-    ['Motor','<dd>'+spec.motor+'<small>15:00 burn budget</small></dd>']
+    ['Hit radius','<dd>'+spec.hitRadius+' m<small>proximity fuse</small></dd>']
   ];
   missileStats.innerHTML=stats.map(([term,value])=>'<div class="stat"><dt>'+term+'</dt>'+value+'</div>').join('');
-  missileCost.innerHTML='Guidance is a budget: every cumulative <b>45°</b> of steering removes <b>'+formatMinutes(spec.turnCostGameMinutesPer45)+'</b> from the <b>'+formatMinutes(spec.flightGameMinutes)+'</b> motor. At full turn rate the motor drains at roughly <b>2×</b> the level-flight rate. After motor dry, speed bleeds at <b>'+spec.decelKmhPerS+' km/h/s</b>, or <b>'+Math.round(spec.decelKmhPerS*spec.verticalDecelFactor)+' km/h/s</b> once vertical speed exceeds 25 km/h.';
-  catalogState.textContent='AIM-Σ SELECTED';
-  previewStatus.textContent='AIM-Σ / LIVE MODEL';
-  stageIndex.textContent='01';
-  stageTitle.textContent='AIM-Σ / PREVIEW';
+  missileCost.innerHTML='Steering is a budget: every cumulative <b>45°</b> of steering removes <b>'+formatMinutes(spec.turnCostGameMinutesPer45)+'</b> from the <b>'+formatMinutes(spec.flightGameMinutes)+'</b> motor. After motor dry, speed bleeds at <b>'+spec.decelKmhPerS+' km/h/s</b>, or <b>'+Math.round(spec.decelKmhPerS*spec.verticalDecelFactor)+' km/h/s</b> once vertical speed exceeds 25 km/h.';
+  catalogState.textContent=spec.name+' SELECTED';
+  previewStatus.textContent=spec.name+' / LIVE MODEL';
+  stageIndex.textContent=isSX?'02':'01';
+  stageTitle.textContent=spec.name.toUpperCase()+' / PREVIEW';
+  catalogIndex.textContent=(isSX?'02':'01')+' / 02';
   stageEmpty.hidden=true;
   stateNone.textContent='STANDBY';
-  stateAimX.textContent='SELECTED';
+  stateAimX.textContent=isSX?'READY':'SELECTED';
+  stateAimSX.textContent=isSX?'SELECTED':'READY';
   setPreviewMissile(loadout.missileType);
 }
 function renderLoadout(){
@@ -586,8 +594,9 @@ function renderLoadout(){
   bayInputs.forEach((input,index)=>{input.checked=!!loadout.bays[index];});
   updateBayAvailability();
   const count=loadout.bays.filter(Boolean).length;
+  const missileName=loadout.missileType?MISSILE_CATALOG[loadout.missileType].name:'';
   loadoutValue.textContent=loadout.missileType
-    ?count+' BAY'+(count===1?'':'S')+' · AIM-Σ'
+    ?count+' BAY'+(count===1?'':'S')+' · '+missileName
     :'GUNS ONLY';
   renderMissileReadout();
 }
@@ -608,7 +617,7 @@ function selectMissile(id){
   loadout.missileType=MISSILE_CATALOG[id]?id:null;
   if(!loadout.missileType)bayInputs.forEach(input=>{input.checked=false;});
   saveLoadout();
-  if(loadout.missileType)setStatus('SELECTED · AIM-Σ');
+  if(loadout.missileType)setStatus('SELECTED · '+MISSILE_CATALOG[loadout.missileType].name);
 }
 function setAllBays(value){
   if(!loadout.missileType)return;
@@ -625,27 +634,29 @@ clearAll.addEventListener('click',()=>setAllBays(false));
 const previewCanvas=document.getElementById('missile-canvas');
 const previewStage=document.getElementById('missile-stage');
 let previewRenderer=null,previewScene=null,previewCamera=null,previewModel=null;
+let previewModels={};
 let previewMissile=null,previewDragging=false,previewYaw=.55,previewPitch=-.12,previewSpin=0,previewLastX=0,previewLastY=0;
 
-function buildMissileModel(){
+function buildMissileModel(spec){
+  const isSX=spec.id==='aim-sx';
   const group=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color:0xdde6e8,metalness:.5,roughness:.36});
+  const bodyMat=new THREE.MeshStandardMaterial({color:isSX?0xc3d0d8:0xdde6e8,metalness:.5,roughness:.36});
   const darkMat=new THREE.MeshStandardMaterial({color:0x0b222e,metalness:.82,roughness:.2});
-  const accentMat=new THREE.MeshStandardMaterial({color:0x64d8ff,metalness:.45,roughness:.2,emissive:0x0b3c4d,emissiveIntensity:.8});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.5,24),bodyMat);
+  const accentMat=new THREE.MeshStandardMaterial({color:isSX?0xffb45a:0x64d8ff,metalness:.45,roughness:.2,emissive:isSX?0x4d2608:0x0b3c4d,emissiveIntensity:.8});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,isSX?3.05:2.5,24),bodyMat);
   body.rotation.x=Math.PI/2;
   group.add(body);
   const nose=new THREE.Mesh(new THREE.ConeGeometry(.16,.62,24),darkMat);
   nose.rotation.x=-Math.PI/2;
-  nose.position.z=-1.56;
+  nose.position.z=isSX?-1.84:-1.56;
   group.add(nose);
   const seeker=new THREE.Mesh(new THREE.CylinderGeometry(.145,.16,.16,24),accentMat);
   seeker.rotation.x=Math.PI/2;
-  seeker.position.z=-1.32;
+  seeker.position.z=isSX?-1.60:-1.32;
   group.add(seeker);
   const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.22,24),darkMat);
   nozzle.rotation.x=Math.PI/2;
-  nozzle.position.z=1.34;
+  nozzle.position.z=isSX?1.62:1.34;
   group.add(nozzle);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.163,.012,8,32),accentMat);
   ring.position.z=.18;
@@ -661,17 +672,17 @@ function buildMissileModel(){
     blade.position.x=.38;
     tail.add(blade);
     tail.rotation.z=i*Math.PI/2;
-    tail.position.z=1.03;
+    tail.position.z=isSX?1.31:1.03;
     group.add(tail);
     const canard=new THREE.Group();
     const cBlade=new THREE.Mesh(canardGeo,darkMat);
     cBlade.position.x=.25;
     canard.add(cBlade);
     canard.rotation.z=i*Math.PI/2;
-    canard.position.z=-.62;
+    canard.position.z=isSX?-.88:-.62;
     group.add(canard);
   }
-  group.scale.setScalar(.92);
+  group.scale.setScalar(isSX?.88:.92);
   group.rotation.x=previewPitch;
   group.rotation.y=previewYaw;
   return group;
@@ -700,8 +711,14 @@ function initMissilePreview(){
   const rim=new THREE.PointLight(0x64d8ff,22,9,2);
   rim.position.set(-3,1,2);
   previewScene.add(rim);
-  previewModel=buildMissileModel();
-  previewScene.add(previewModel);
+  previewModels={};
+  for(const spec of Object.values(MISSILE_CATALOG)){
+    const model=buildMissileModel(spec);
+    model.visible=false;
+    previewScene.add(model);
+    previewModels[spec.id]=model;
+  }
+  previewModel=loadout.missileType?previewModels[loadout.missileType]:null;
 
   function resize(){
     const rect=previewStage.getBoundingClientRect();
@@ -736,18 +753,21 @@ function initMissilePreview(){
     requestAnimationFrame(animate);
     const dt=Math.min(.05,(now-previous)/1000||.016);
     previous=now;
-    if(!previewModel)return;
+    if(!previewScene||!Object.keys(previewModels).length)return;
     if(!previewDragging)previewSpin+=dt*.32;
-    previewModel.rotation.y=previewYaw+previewSpin;
-    previewModel.rotation.x=previewPitch;
-    previewModel.visible=!!previewMissile;
+    for(const [id,model] of Object.entries(previewModels)){
+      model.rotation.y=previewYaw+previewSpin;
+      model.rotation.x=previewPitch;
+      model.visible=id===previewMissile;
+    }
     previewRenderer.render(previewScene,previewCamera);
   }
   requestAnimationFrame(animate);
 }
 function setPreviewMissile(id){
   previewMissile=id;
-  if(previewModel)previewModel.visible=!!id;
+  for(const [modelId,model] of Object.entries(previewModels))model.visible=modelId===id;
+  previewModel=id?previewModels[id]||null:null;
 }
 
 initMissilePreview();

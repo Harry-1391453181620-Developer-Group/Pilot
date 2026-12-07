@@ -42,15 +42,23 @@ speed, altitude, and health while weather and daylight change around you.
   30 damage per hit.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
-  AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 1,250
-  km/h boost, 800 km/h/s acceleration, 12.5 s base motor, 4.17 s reload). Guidance is a
-  budget: every cumulative 45° of steering removes 1 game minute of motor time, so hard turns
-  shorten the chase. After motor dry the missile bleeds 250 km/h/s, or 25 km/h/s while its
-  vertical speed is over 25 km/h. Keys 1–4 launch a loaded bay; empty bays report EMPTY.
-  Settings chooses the engine, the missile catalog entry, and which of the four bays are
-  installed; the catalog shows the selected AIM-Σ as a live Three.js model with flight,
-  damage, speed, acceleration, turn, 45°-turn and budget data. NPCs are gun-only at every
-  difficulty; AIM-Σ is a player-only module.
+  missile bay set holds up to four independently reloading rounds (10 game-minute / 8.33 s
+  reload). The catalog offers two rounds:
+  - **AIM-Σ** — 750 damage, 1,250 km/h boost, 800 km/h/s acceleration, 1.95 rad/s turn,
+    15 game-minute motor, 250 km/h/s glide, 6 m fuse. Every cumulative 45° of guidance removes
+    1 game minute of motor; after motor dry it bleeds 250 km/h/s, or 25 km/h/s while vertical
+    speed is over 25 km/h.
+  - **AIM-ΣX** — 300 damage, 5,500 km/h boost, 1,000 km/h/s acceleration, 0.6 s per 45° at
+    full rate (1.309 rad/s), 250 m authored turn radius, 50 g lateral, 10 game-minute motor,
+    300 km/h/s glide, 4 m fuse. It uses the same 1-game-minute-per-45° guidance budget.
+
+  Keys 1–4 launch a loaded bay; empty bays report EMPTY. Settings chooses the engine, the
+  active missile type, and which of the four bays are installed. The catalog previews the
+  selected round as a live Three.js model and shows only the shared flight, damage, speed,
+  acceleration, glide, turn, 45°-turn, radius, lateral-load, turn-cost, budget and hit-radius
+  data. Bay load, guidance and motor are intentionally omitted because they are identical
+  across the catalog. On Extreme only, NPC #4 carries one AIM-ΣX (300 damage, 10 game-minute
+  reload); the other NPCs remain gun-only.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
   liveries, 1,000 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
@@ -137,7 +145,6 @@ the ES modules and import map load correctly.
 | Q / E | Fallback yaw |
 | Shift / Ctrl | Fallback throttle up / down |
 | 1 / 2 / 3 / 4 | Launch missile from that loaded bay |
-| 5 / 6 | Reserved for future modules |
 | 7 / 8 / 9 | Weather: clear / rain / fog |
 | 0 | Auto weather cycle |
 | R | Restart after mission failure |
@@ -183,22 +190,23 @@ The same page's **Threat profile** stores `pilot.difficulty` (`easy`, `medium`, 
 close to Hard with slower turns and gentler evasions, and Hard is the aggressive profile between
 Medium and Extreme — faster reversals and shorter states, with no forward-view/standoff
 readability constraints. Extreme adds a fourth fighter, a 700 km/h ceiling, four shots per
-second, +5 NPC regeneration per game minute, and 1200 player HP; only Easy uses the
-`chased`/close-jink state. The profile is read on the next flight load; if the flight page is
+second, one AIM-ΣX carrier (300 damage, 10 game-minute reload), +5 NPC regeneration per game
+minute, and 1200 player HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load; if the flight page is
 restored from the browser's back/forward cache after a settings change, it detects the mismatch
 and reloads so the new HP/difficulty takes effect.
 
 The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
-`{ version: 1, engine: 'low' | 'high', missileType: null | 'aim-x', bays: [bool, bool, bool, bool] }`.
+`{ version: 1, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx', bays: [bool, bool, bool, bool] }`.
 The engine changes top speed, boost ceiling and acceleration at the next flight load; bays are
-independent 4.17 s reloads, and the missile HUD shows each bay's state. Settings presents the
-four bays as mount slots; mounting AIM-Σ leaves them empty until a slot (or Equip all) is
-selected. The **Missile Catalog** is independent of bay loadout: it lists selectable ordnance
-and previews the chosen missile as a live Three.js model. Selecting AIM-Σ shows flight time,
-damage, boost speed, turn rate, 45° turn time/radius, lateral load, turn-time cost, turn
-budget, reload, hit radius, bay load, guidance and motor. An absent or malformed object falls
-back to Low, no missile, four empty bays. The setting never changes radar range, weather, HP
-or the normal flight camera.
+independent 10 game-minute (8.33 s) reloads, and the missile HUD shows each bay's state. Settings
+presents the four bays as mount slots; mounting a missile leaves them empty until a slot (or
+Equip all) is selected. The **Missile Catalog** is independent of bay loadout: it lists both
+selectable rounds and previews the chosen missile as a live Three.js model. Selecting a round
+shows flight time, damage, boost speed/acceleration, glide deceleration, turn rate, 45° turn
+time/radius, lateral load, turn-time cost, turn budget and hit radius; reload, bay load,
+guidance and motor are deliberately omitted because they are shared by every missile. An
+absent or malformed object falls back to Low, no missile, four empty bays. The setting never
+changes radar range, weather, HP or the normal flight camera.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of

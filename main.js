@@ -102,7 +102,9 @@ function readLoadout() {
         return {
             version: 1,
             engine: raw.engine === 'high' ? 'high' : 'low',
-            missileType: raw.missileType === 'aim-x' ? 'aim-x' : null,
+            missileType: raw.missileType && MISSILE_CATALOG[raw.missileType]
+                ? raw.missileType
+                : null,
             bays: bays.map(Boolean)
         };
     } catch (_) {
@@ -112,6 +114,9 @@ function readLoadout() {
 
 const playerLoadout = readLoadout();
 const engineProfile = ENGINE_PROFILES[playerLoadout.engine] || ENGINE_PROFILES.low;
+const PLAYER_MISSILE_SPEC = playerLoadout.missileType
+    ? MISSILE_CATALOG[playerLoadout.missileType]
+    : null;
 const MAX_SPEED_KMH = engineProfile.maxKmh;
 const BOOST_SPEED_KMH = engineProfile.boostKmh;
 const BOOST_ACCEL_KMH_PER_S = engineProfile.boostAccelKmhPerS;
@@ -142,7 +147,7 @@ const GUN_INTERVAL = 0.11;
 const GUN_SPEED = 1000;
 const GUN_CONVERGENCE = 700;
 
-/* Modular ordnance: four single-missile bays, one missile type for now. */
+/* Modular ordnance: four single-missile bays, two catalog types. */
 const MISSILE_BAY_COUNT = 4;
 const MISSILE_TYPE_ID = DEFAULT_MISSILE_ID;
 const AIM_X_SPEC = MISSILE_CATALOG[MISSILE_TYPE_ID];
@@ -154,6 +159,9 @@ const MISSILE_DAMAGE = AIM_X_SPEC.damage;
 const MISSILE_HIT_RADIUS = AIM_X_SPEC.hitRadius;
 const MISSILE_TURN_RATE = AIM_X_SPEC.turnRate;
 const MISSILE_BOOST_SECONDS = AIM_X_SPEC.flightGameMinutes / GAME_MINUTES_PER_SECOND;
+const PLAYER_MISSILE_RELOAD_SECONDS = (PLAYER_MISSILE_SPEC
+    ? PLAYER_MISSILE_SPEC.reloadGameMinutes
+    : AIM_X_SPEC.reloadGameMinutes) / GAME_MINUTES_PER_SECOND;
 const MISSILE_RELOAD_SECONDS = AIM_X_SPEC.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
 const MISSILE_TURN_COST_SECONDS_PER_45 =
     AIM_X_SPEC.turnCostGameMinutesPer45 / GAME_MINUTES_PER_SECOND;
@@ -209,6 +217,11 @@ const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : (difficulty === 'hard' ?
 const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : (difficulty === 'hard' ? 0.96 : 0.72);
 const NPC_EVADE_BANK_FACTOR = 1.75;
 const NPC_EVADE_BANK_MAX = 1.25;
+const NPC_MISSILE_SPEC = MISSILE_CATALOG['aim-sx'];
+const NPC_CARRIER_INDEX = extremeDifficulty ? 3 : -1;
+const NPC_MISSILE_RELOAD_SECONDS =
+    NPC_MISSILE_SPEC.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
+const NPC_MISSILE_FIRE_RANGE = 3000;
 const NPC_EVADE_SPEED_RESPONSE = 2.80;
 const NPC_EVADE_TURN_RATE = 4.20;
 const NPC_BULLET_COUNT = 240;
@@ -2388,6 +2401,8 @@ const _npcQuat = new THREE.Quaternion();
 const _npcAim = new THREE.Vector3();
 const _npcMuzzle = new THREE.Vector3();
 const _npcShotDir = new THREE.Vector3();
+const _npcMissileOrigin = new THREE.Vector3();
+const _npcMissileDir = new THREE.Vector3();
 const _playerVel = new THREE.Vector3();
 
 function npcStateDuration(state) {
@@ -2541,6 +2556,11 @@ function resetNpcs() {
         npc.hp = NPC_MAX_HP;
         npc.deadTimer = 0;
         npc.hitTimer = 0;
+        if (npc.hasMissile) {
+            npc.missileAmmo = 1;
+            npc.missileReload = 0;
+            if (npc.missileVisual) npc.missileVisual.visible = true;
+        }
         if (styleOrder.length) applyNpcLivery(npc, styleOrder[i % styleOrder.length]);
         npc.bodyMat.emissiveIntensity = 0;
         npc.group.visible = true;
@@ -2560,6 +2580,11 @@ function respawnNpc(npc) {
     npc.hp = NPC_MAX_HP;
     npc.deadTimer = 0;
     npc.hitTimer = 0;
+    if (npc.hasMissile) {
+        npc.missileAmmo = 1;
+        npc.missileReload = 0;
+        if (npc.missileVisual) npc.missileVisual.visible = true;
+    }
     applyNpcLivery(npc, pickUnusedNpcStyle(npc));
     npc.group.visible = true;
     npc.bar.sprite.visible = true;
@@ -2606,6 +2631,17 @@ function initNpcs() {
         npcFlash.visible = false;
         group.add(npcFlash);
 
+        /* Extreme flights carry one AIM-ΣX in a single under-wing bay. */
+        let carrierVisual = null;
+        if (i === NPC_CARRIER_INDEX) {
+            const carrierMount = new THREE.Group();
+            carrierMount.position.set(3.15, -0.52, 0.15);
+            group.add(carrierMount);
+            carrierVisual = makeMissileMesh(0.55);
+            carrierVisual.userData.flame.visible = false;
+            carrierMount.add(carrierVisual);
+        }
+
         const npc = {
             index: i,
             styleIndex,
@@ -2637,7 +2673,11 @@ function initNpcs() {
             gunFlash: npcFlash,
             gunFlashTime: 0,
             gunMuzzleLocal: new THREE.Vector3(3.2, -0.22, -2.7),
-            missileEvading: false
+            missileEvading: false,
+            hasMissile: i === NPC_CARRIER_INDEX,
+            missileAmmo: i === NPC_CARRIER_INDEX ? 1 : 0,
+            missileReload: 0,
+            missileVisual: carrierVisual
         };
 
         npcs.push(npc);
@@ -2671,6 +2711,26 @@ function fireNpcBullet(npc) {
     npcShotsFired++;
     npc.fireCooldown = NPC_GUN_INTERVAL;
     npc.gunFlashTime = 0.07;
+}
+
+function fireNpcMissile(npc) {
+    if (!npc.hasMissile || npc.missileAmmo <= 0 || npc.missileReload > 0) return;
+    if (gameState.dead || !gameState.playing) return;
+    if (npc.missileVisual) {
+        npc.missileVisual.getWorldPosition(_npcMissileOrigin);
+    } else {
+        _npcMissileOrigin.copy(npc.group.position);
+    }
+    const dist = npc.group.position.distanceTo(aircraft.position);
+    const leadTime = dist / (NPC_MISSILE_SPEC.speedKmh * KMH);
+    _npcMissileDir.copy(aircraft.position)
+        .addScaledVector(_playerVel, leadTime)
+        .sub(_npcMissileOrigin)
+        .normalize();
+    spawnMissile('npc', _npcMissileOrigin, _npcMissileDir, 'player', NPC_MISSILE_SPEC);
+    npc.missileAmmo = 0;
+    npc.missileReload = NPC_MISSILE_RELOAD_SECONDS;
+    if (npc.missileVisual) npc.missileVisual.visible = false;
 }
 
 function updateFallingNpc(npc, dt) {
@@ -3064,6 +3124,19 @@ function updateNpcs(dt) {
 
         /* Radar gate: only a detected player may be fired on. */
         updateNpcRadar(npc);
+        if (npc.hasMissile) {
+            if (npc.missileAmmo <= 0 && npc.missileReload > 0) {
+                npc.missileReload = Math.max(0, npc.missileReload - dt);
+                if (npc.missileReload <= 0) {
+                    npc.missileAmmo = 1;
+                    if (npc.missileVisual) npc.missileVisual.visible = true;
+                }
+            }
+            if (npc.missileAmmo > 0 && npc.radarPlayer &&
+                dist < NPC_MISSILE_FIRE_RANGE && npc.aiState !== 'break') {
+                fireNpcMissile(npc);
+            }
+        }
         if (npc.aiState === 'attack' && npc.radarPlayer && npc.fireCooldown <= 0 &&
             dist > NPC_FIRE_RANGE_MIN && dist < NPC_FIRE_RANGE_MAX) {
             aimNpcGun(npc);
@@ -3613,7 +3686,7 @@ function finishMissileVisual(group) {
 
 const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
     const equipped =
-        playerLoadout.missileType === MISSILE_TYPE_ID &&
+        PLAYER_MISSILE_SPEC !== null &&
         !!playerLoadout.bays[index];
     const mount = new THREE.Group();
     mount.position.set(local.x, local.y, local.z);
@@ -3649,7 +3722,7 @@ let missileSerial = 0;
 function resetPlayerMissileBays() {
     for (const bay of playerMissileBays) {
         bay.equipped =
-            playerLoadout.missileType === MISSILE_TYPE_ID &&
+            PLAYER_MISSILE_SPEC !== null &&
             !!playerLoadout.bays[bay.index];
         bay.ammo = bay.equipped ? 1 : 0;
         bay.reload = 0;
@@ -3740,9 +3813,9 @@ function firePlayerMissile(index) {
         .add(aircraft.position);
     _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
 
-    spawnMissile('player', _missileOrigin, _missileForward, target);
+    spawnMissile('player', _missileOrigin, _missileForward, target, PLAYER_MISSILE_SPEC);
     bay.ammo = 0;
-    bay.reload = MISSILE_RELOAD_SECONDS;
+    bay.reload = PLAYER_MISSILE_RELOAD_SECONDS;
     bay.visual.visible = false;
     syncMissileHud();
     showModuleMessage('BAY ' + (index + 1) + ' AWAY');
@@ -3779,8 +3852,9 @@ function missileTargetInfo(missile) {
     return { position: _missileTargetPos, velocity: _missileTargetVel, radius: NPC_RADIUS };
 }
 
-function spawnMissile(owner, origin, direction, target) {
+function spawnMissile(owner, origin, direction, target, spec = PLAYER_MISSILE_SPEC || AIM_X_SPEC) {
     if (missiles.length > 12) return null;
+    const missileSpec = spec || AIM_X_SPEC;
     const model = makeMissileMesh(1);
     scene.add(model);
 
@@ -3789,12 +3863,13 @@ function spawnMissile(owner, origin, direction, target) {
         active: true,
         owner,
         target,
+        spec: missileSpec,
         pos: origin.clone(),
         prev: origin.clone(),
         dir: direction.clone().normalize(),
         speed: 0,
         vel: new THREE.Vector3(),
-        boostTime: MISSILE_BOOST_SECONDS,
+        boostTime: missileSpec.flightGameMinutes / GAME_MINUTES_PER_SECOND,
         turnAccum: 0,
         turnGameMinutesSpent: 0,
         age: 0,
@@ -3826,10 +3901,10 @@ function detonateMissile(missile, hitTarget) {
 
     if (hitTarget) {
         if (missile.owner === 'player' && missile.target && missile.target !== 'player' && missile.target.alive) {
-            damageNpc(missile.target, MISSILE_DAMAGE, pos);
+            damageNpc(missile.target, missile.spec.damage, pos);
             showHitMarker(missile.target.hp <= 0);
         } else if (missile.owner === 'npc' && !gameState.dead) {
-            damagePlayer(MISSILE_DAMAGE, pos);
+            damagePlayer(missile.spec.damage, pos);
         }
     }
 
@@ -3848,20 +3923,22 @@ function detonateMissile(missile, hitTarget) {
 function updateMissiles(dt) {
     for (const m of missiles) {
         if (!m.active) continue;
+        const spec = m.spec || AIM_X_SPEC;
         m.age += dt;
         m.prev.copy(m.pos);
 
         if (m.boostTime > 0) {
+            const maxSpeed = spec.speedKmh * KMH;
             const targetInfo = missileTargetInfo(m);
             if (targetInfo) {
                 _missileDesired.copy(targetInfo.position)
-                    .addScaledVector(targetInfo.velocity, m.pos.distanceTo(targetInfo.position) / MISSILE_SPEED)
+                    .addScaledVector(targetInfo.velocity, m.pos.distanceTo(targetInfo.position) / Math.max(1, m.speed || maxSpeed))
                     .sub(m.pos);
                 if (_missileDesired.lengthSq() > 1e-6) {
                     _missileDesired.normalize();
                     const dot = clamp(m.dir.dot(_missileDesired), -1, 1);
                     const angle = Math.acos(dot);
-                    const step = Math.min(angle, MISSILE_TURN_RATE * dt);
+                    const step = Math.min(angle, spec.turnRate * dt);
                     if (step > 1e-5) {
                         _missileAxis.crossVectors(m.dir, _missileDesired);
                         if (_missileAxis.lengthSq() < 1e-8) _missileAxis.set(0, 1, 0);
@@ -3870,12 +3947,12 @@ function updateMissiles(dt) {
                         m.dir.applyQuaternion(_missileQuat).normalize();
                         m.turnAccum += step;
                         const turnGameMinutes = (step / (Math.PI / 4))
-                            * AIM_X_SPEC.turnCostGameMinutesPer45;
+                            * spec.turnCostGameMinutesPer45;
                         m.turnGameMinutesSpent += turnGameMinutes;
                         m.boostTime = Math.max(0, m.boostTime - turnGameMinutes / GAME_MINUTES_PER_SECOND);
                     }
                 }
-                m.speed = Math.min(MISSILE_SPEED, m.speed + MISSILE_ACCEL * dt);
+                m.speed = Math.min(maxSpeed, m.speed + spec.accelKmhPerS * KMH * dt);
                 m.vel.copy(m.dir).multiplyScalar(m.speed);
                 m.boostTime -= dt;
             } else {
@@ -3887,8 +3964,8 @@ function updateMissiles(dt) {
         } else {
             const verticalKmh = Math.max(Math.abs(m.vel.y), Math.abs(m.dir.y) * m.speed) * 3.6;
             const decel = verticalKmh > 25
-                ? MISSILE_DECEL * MISSILE_VERTICAL_DECEL_FACTOR
-                : MISSILE_DECEL;
+                ? spec.decelKmhPerS * KMH * spec.verticalDecelFactor
+                : spec.decelKmhPerS * KMH;
             m.speed = Math.max(0, m.speed - decel * dt);
             m.vel.copy(m.dir).multiplyScalar(m.speed);
             m.vel.y -= G * dt;
@@ -3925,7 +4002,7 @@ function updateMissiles(dt) {
         const targetInfo = missileTargetInfo(m);
         if (targetInfo) {
             const hit = segmentPointDistSq(targetInfo.position, m.prev, m.pos) <=
-                (MISSILE_HIT_RADIUS + targetInfo.radius) * (MISSILE_HIT_RADIUS + targetInfo.radius);
+                (spec.hitRadius + targetInfo.radius) * (spec.hitRadius + targetInfo.radius);
             if (hit) {
                 detonateMissile(m, true);
                 continue;
@@ -4672,8 +4749,12 @@ window.__flightDebug = {
     missiles,
     playerMissiles,
     missileTuning: {
-        speedKmh: MISSILE_SPEED * 3.6,
-        turnRate: MISSILE_TURN_RATE,
+        playerSpec: PLAYER_MISSILE_SPEC,
+        npcCarrierSpec: NPC_MISSILE_SPEC,
+        npcCarrierIndex: NPC_CARRIER_INDEX,
+        catalog: MISSILE_CATALOG,
+        speedKmh: (PLAYER_MISSILE_SPEC || AIM_X_SPEC).speedKmh,
+        turnRate: (PLAYER_MISSILE_SPEC || AIM_X_SPEC).turnRate,
         npcEvadeTurnRate: NPC_EVADE_TURN_RATE,
         npcEvadeBankFactor: NPC_EVADE_BANK_FACTOR,
         npcEvadeBankMax: NPC_EVADE_BANK_MAX
