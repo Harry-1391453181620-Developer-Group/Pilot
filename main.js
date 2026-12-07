@@ -2178,6 +2178,12 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyR' && gameState.dead) restartGame();
 });
 
+document.querySelectorAll('.missile-bay[data-bay]').forEach((button) => {
+    button.addEventListener('click', () => {
+        firePlayerMissile(Number(button.dataset.bay));
+    });
+});
+
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => {
     keys.clear();
@@ -2671,9 +2677,9 @@ function initNpcs() {
             missileEvading: false
         };
 
-        /* Only Extreme carries one NPC missile (the fourth fighter), per the
-           approved loadout. Hard and lower stay gun-only. */
-        if (extremeDifficulty && i === NPC_COUNT - 1) {
+        /* Hard and Extreme each carry one NPC missile on their last fighter
+           (Hard's third, Extreme's fourth). Medium and Easy stay gun-only. */
+        if ((difficulty === 'hard' || extremeDifficulty) && i === NPC_COUNT - 1) {
             const visual = makeMissileMesh(0.72);
             visual.userData.flame.visible = false;
             visual.position.set(-3.2, -0.52, -1.0);
@@ -3130,8 +3136,8 @@ function updateNpcs(dt) {
             }
         }
 
-        /* Extreme's fourth fighter carries one missile. It launches only while
-           it has radar contact and a reasonable forward solution. */
+        /* Hard's third and Extreme's fourth fighter carry one missile. It
+           launches only with radar contact and a reasonable forward solution. */
         if (npc.missileBay && npc.missileBay.ammo > 0 && npc.missileCooldown <= 0 &&
             npc.radarPlayer && dist > 250 && dist < 3200 &&
             npc.dir.dot(_npcToPlayer) > 0.35) {
@@ -3729,9 +3735,26 @@ function resetPlayerMissileBays() {
     syncMissileHud();
 }
 
-function bayReloadGameMinutes(bay) {
-    if (!bay || bay.reload <= 0) return 0;
-    return Math.max(1, Math.ceil(bay.reload / (1 / GAME_MINUTES_PER_SECOND)));
+function bayReloadLabel(bay) {
+    if (!bay || bay.reload <= 0) return '';
+    /* reload is stored in real seconds; show the game-minute clock the player
+       sees, e.g. 4:12, rather than a rounded-up minute count. */
+    const totalSeconds = Math.max(0, Math.ceil(bay.reload * GAME_MINUTES_PER_SECOND * 60));
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes + ':' + String(seconds).padStart(2, '0');
+}
+
+let moduleMessageTimer = 0;
+function showModuleMessage(text) {
+    const el = document.getElementById('module-status');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('visible');
+    clearTimeout(moduleMessageTimer);
+    moduleMessageTimer = setTimeout(() => {
+        el.classList.remove('visible');
+    }, 950);
 }
 
 function syncMissileHud() {
@@ -3743,7 +3766,7 @@ function syncMissileHud() {
         let cls = 'empty';
         if (bay.equipped) {
             if (bay.reload > 0) {
-                state = bayReloadGameMinutes(bay) + ' MIN';
+                state = bayReloadLabel(bay);
                 cls = 'reload';
             } else if (bay.ammo > 0) {
                 state = 'READY';
@@ -3774,7 +3797,19 @@ function findNearestNpcTarget() {
 function firePlayerMissile(index) {
     if (!gameState.playing || gameState.dead) return;
     const bay = playerMissileBays[index];
-    if (!bay || !bay.equipped || bay.ammo <= 0 || bay.reload > 0) return;
+    if (!bay) return;
+    if (!bay.equipped) {
+        showModuleMessage('BAY ' + (index + 1) + ' EMPTY');
+        return;
+    }
+    if (bay.reload > 0) {
+        showModuleMessage('BAY ' + (index + 1) + ' RELOADING');
+        return;
+    }
+    if (bay.ammo <= 0) {
+        showModuleMessage('BAY ' + (index + 1) + ' EMPTY');
+        return;
+    }
 
     const target = findNearestNpcTarget();
     _missileOrigin.set(PLAYER_BAY_LOCALS[index].x, PLAYER_BAY_LOCALS[index].y, PLAYER_BAY_LOCALS[index].z)
@@ -3787,6 +3822,7 @@ function firePlayerMissile(index) {
     bay.reload = MISSILE_RELOAD_SECONDS;
     bay.visual.visible = false;
     syncMissileHud();
+    showModuleMessage('BAY ' + (index + 1) + ' AWAY');
     if (missile) enterMissileView(missile);
 }
 
@@ -4749,6 +4785,7 @@ const elCloudVeil = document.getElementById('cloud-veil');
 const elGameOver = document.getElementById('gameover');
 const elGoKills = document.getElementById('go-kills');
 const elEngineMode = document.getElementById('engine-mode');
+const elMissileAlert = document.getElementById('missile-alert');
 const restartBtn = document.getElementById('restart');
 
 let hudAcc = 1;
@@ -4766,6 +4803,9 @@ function updateHud(dt) {
 
     refreshHealthHud();
     syncMissileHud();
+    const inbound = missiles.some((m) =>
+        m.active && m.owner === 'npc' && m.target === 'player');
+    if (elMissileAlert) elMissileAlert.hidden = !inbound;
     elKills.textContent = player.kills;
 
     elWx.textContent = WEATHER_LABEL[weatherState.current];

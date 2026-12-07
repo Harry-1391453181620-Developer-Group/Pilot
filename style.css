@@ -723,6 +723,7 @@ body.touch .wx-btn { min-width: 30px; padding: 5px 6px; }
 .missile-bay {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 3px;
     min-width: 0;
     padding: 3px 4px;
@@ -730,13 +731,32 @@ body.touch .wx-btn { min-width: 30px; padding: 5px 6px; }
     border-radius: 3px;
     color: rgba(178, 205, 219, 0.66);
     background: rgba(2, 10, 18, 0.55);
+    font: inherit;
     font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     font-size: 7px;
     letter-spacing: 0.02em;
+    text-align: left;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    cursor: pointer;
+    touch-action: manipulation;
 }
+.missile-bay:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.module-status {
+    min-height: 10px;
+    margin-top: 4px;
+    color: #ffcf6b;
+    font-size: 7px;
+    letter-spacing: 0.12em;
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+.module-status.visible { opacity: 1; }
 
 .missile-bay.ready {
     color: #9df4cb;
@@ -767,6 +787,12 @@ body.touch #radar-canvas {
 body.touch .radar-head,
 body.touch .radar-foot { font-size: 7px; }
 
+body.touch .missile-bay {
+    min-height: 24px;
+    padding: 5px 6px;
+    font-size: 8px;
+}
+
 @media (max-width: 350px) {
     body.touch #radar { width: 144px; }
     body.touch #radar-canvas { width: 130px; height: 130px; }
@@ -784,6 +810,34 @@ body.touch .radar-foot { font-size: 7px; }
     body.touch #hud .value.hp-val { min-width: 26px; }
     body.touch #hud .bar,
     body.touch #hud .bar.hp { width: 38px; }
+}
+
+/* ---------- Missile warning ---------- */
+#missile-alert {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 126, 88, 0.64);
+    border-radius: 4px;
+    background: rgba(60, 12, 10, 0.74);
+    color: #ffb08a;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    pointer-events: none;
+    animation: missile-alert-pulse 700ms ease-in-out infinite alternate;
+}
+@keyframes missile-alert-pulse {
+    from { opacity: 0.62; }
+    to { opacity: 1; }
+}
+body.missile-view #missile-alert { top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+    #missile-alert { animation: none; }
 }
 
 /* ---------- Missile camera ---------- */

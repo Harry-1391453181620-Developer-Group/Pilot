@@ -46,8 +46,10 @@
 <div id="lightning-flash" aria-hidden="true"></div>
 <div id="cloud-veil" aria-hidden="true"></div>
 
+<div id="missile-alert" role="status" aria-live="polite" hidden>MISSILE INBOUND</div>
+
 <div id="missile-view-banner" aria-live="polite">
-    <div class="mv-kicker">AIM-X / MISSILE CAM</div>
+    <div class="mv-kicker">AIM-Σ / MISSILE CAM</div>
     <div class="mv-line"><strong id="missile-view-target">NO LOCK</strong><span id="missile-view-time">BOOST 12.5 S</span></div>
     <div class="mv-actions"><span>W A S D / ARROWS steer</span><button id="missile-exit" type="button">EXIT <kbd>ESC</kbd></button></div>
 </div>
@@ -106,11 +108,12 @@
     <div id="module-strip" aria-label="Aircraft missile bays">
         <div class="module-head">MISSILE BAYS <span>1–4</span></div>
         <div class="module-bays" id="missile-bays">
-            <span class="missile-bay empty" id="missile-bay-1">1 EMPTY</span>
-            <span class="missile-bay empty" id="missile-bay-2">2 EMPTY</span>
-            <span class="missile-bay empty" id="missile-bay-3">3 EMPTY</span>
-            <span class="missile-bay empty" id="missile-bay-4">4 EMPTY</span>
+            <button type="button" class="missile-bay empty" id="missile-bay-1" data-bay="0" aria-label="Launch missile from bay 1">1 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-2" data-bay="1" aria-label="Launch missile from bay 2">2 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-3" data-bay="2" aria-label="Launch missile from bay 3">3 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-4" data-bay="3" aria-label="Launch missile from bay 4">4 EMPTY</button>
         </div>
+        <div class="module-status" id="module-status" role="status" aria-live="polite"></div>
     </div>
 </div>
 

@@ -108,11 +108,28 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .module-option small{display:block;margin-top:4px;font:10px/1.4 "Consolas",monospace;color:var(--muted)}
 .missile-option{margin-top:8px}
 .module-note{margin:8px 0 0;font:10px/1.5 "Consolas",monospace;color:#607d8a;letter-spacing:.03em}
+.bay-tools{display:flex;gap:6px;margin-top:8px}
+.bay-action{padding:4px 7px;border:1px solid rgba(130,185,205,.24);background:rgba(3,14,21,.5);color:#9fc4d1;font:9px/1 "Consolas",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.bay-action:hover{border-color:rgba(100,216,255,.5);color:var(--ink)}
+.bay-action:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 .bay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
-.bay-option{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.35);cursor:pointer;font:10px/1 "Consolas",monospace;color:#bad1da}
-.bay-option input{accent-color:var(--cyan)}
+.bay-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:78px;padding:8px 9px 7px;border:1px solid rgba(130,185,205,.18);background:linear-gradient(135deg,rgba(7,24,34,.7),rgba(2,10,16,.5));cursor:pointer;font:10px/1 "Consolas",monospace;color:#bad1da;overflow:hidden}
+.bay-option::after{content:"";position:absolute;right:8px;top:8px;width:4px;height:4px;border-top:1px solid rgba(120,210,255,.35);border-right:1px solid rgba(120,210,255,.35)}
+.bay-option input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.bay-option:focus-within{outline:1px solid var(--cyan);outline-offset:2px}
 .bay-option:has(input:disabled){opacity:.38;cursor:not-allowed}
-.bay-option:has(input:checked){border-color:rgba(100,216,255,.5);color:var(--ink)}
+.bay-option:has(input:disabled) input{cursor:not-allowed}
+.bay-slot{position:relative;display:flex;align-items:center;justify-content:space-between;width:64px;height:29px;padding:0 5px 0 7px;border:1px solid rgba(130,185,205,.28);border-left:3px solid rgba(130,185,205,.3);background:rgba(2,11,18,.72);transition:border-color .16s ease,background .16s ease}
+.bay-slot::before{content:"";position:absolute;left:10px;right:6px;top:50%;height:1px;background:rgba(130,185,205,.12)}
+.bay-slot-index{position:relative;z-index:1;font:9px/1 "Consolas",monospace;letter-spacing:.08em;color:#5f828f}
+.bay-slot-state{position:relative;z-index:1;font:7px/1 "Consolas",monospace;letter-spacing:.1em;color:#55717c}
+.bay-slot-state::before{content:"EMPTY"}
+.bay-option input:checked ~ .bay-slot{border-color:rgba(100,216,255,.55);border-left-color:var(--cyan);background:rgba(10,42,52,.78)}
+.bay-option input:checked ~ .bay-slot .bay-slot-index{color:#bdf4ff}
+.bay-option input:checked ~ .bay-slot .bay-slot-state{color:#78e7c0}
+.bay-option input:checked ~ .bay-slot .bay-slot-state::before{content:"LOADED"}
+.bay-label{font:9px/1 "Consolas",monospace;letter-spacing:.16em;color:#6e8b96}
+.bay-option input:checked ~ .bay-label{color:var(--ink)}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.shell{width:min(100% - 28px,620px);padding-top:22px}.intro{padding:26px 0 18px}h1{font-size:clamp(38px,12vw,60px)}.module-controls{grid-template-columns:1fr}.modules{grid-column:auto}}
 @media(max-width:420px){.threat-body{grid-template-columns:1fr;gap:3px}.shell{width:min(100% - 20px,620px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -219,20 +236,40 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           <legend>Missile type</legend>
           <label class="module-option missile-option">
             <input type="checkbox" id="missile-installed">
-            <span><b>AIM-X</b><small>Only type · 750 dmg · 2,500 km/h</small></span>
+            <span><b>AIM-Σ</b><small>Only type · 750 dmg · 2,500 km/h</small></span>
           </label>
           <p class="module-note">Four single-round bays reload independently every 5 game minutes. Keys 1–4 launch.</p>
         </fieldset>
 
         <fieldset class="module-set bay-set">
           <legend>Bay loadout</legend>
-          <div class="bay-grid">
-            <label class="bay-option"><input type="checkbox" data-bay="0"><span>BAY 1</span></label>
-            <label class="bay-option"><input type="checkbox" data-bay="1"><span>BAY 2</span></label>
-            <label class="bay-option"><input type="checkbox" data-bay="2"><span>BAY 3</span></label>
-            <label class="bay-option"><input type="checkbox" data-bay="3"><span>BAY 4</span></label>
+          <div class="bay-tools">
+            <button type="button" class="bay-action" id="equip-all">Equip all</button>
+            <button type="button" class="bay-action" id="clear-all">Clear all</button>
           </div>
-          <p class="module-note">Bays are disabled until AIM-X is installed.</p>
+          <div class="bay-grid">
+            <label class="bay-option">
+              <input type="checkbox" data-bay="0" aria-label="Mount AIM-Σ in bay 1">
+              <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">01</span><span class="bay-slot-state"></span></span>
+              <span class="bay-label">BAY 1</span>
+            </label>
+            <label class="bay-option">
+              <input type="checkbox" data-bay="1" aria-label="Mount AIM-Σ in bay 2">
+              <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">02</span><span class="bay-slot-state"></span></span>
+              <span class="bay-label">BAY 2</span>
+            </label>
+            <label class="bay-option">
+              <input type="checkbox" data-bay="2" aria-label="Mount AIM-Σ in bay 3">
+              <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">03</span><span class="bay-slot-state"></span></span>
+              <span class="bay-label">BAY 3</span>
+            </label>
+            <label class="bay-option">
+              <input type="checkbox" data-bay="3" aria-label="Mount AIM-Σ in bay 4">
+              <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">04</span><span class="bay-slot-state"></span></span>
+              <span class="bay-label">BAY 4</span>
+            </label>
+          </div>
+          <p class="module-note">Bays are disabled until AIM-Σ is installed.</p>
         </fieldset>
       </div>
 
@@ -320,6 +357,8 @@ const LOADOUT_KEY='pilot.loadout';
 const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
 const missileInstalled=document.getElementById('missile-installed');
 const bayInputs=[...document.querySelectorAll('[data-bay]')];
+const equipAll=document.getElementById('equip-all');
+const clearAll=document.getElementById('clear-all');
 const loadoutValue=document.getElementById('loadout-value');
 
 function normaliseLoadout(raw){
@@ -346,7 +385,7 @@ function renderLoadout(){
   updateBayAvailability();
   const count=loadout.bays.filter(Boolean).length;
   loadoutValue.textContent=loadout.missileType==='aim-x'
-    ?count+' BAY'+(count===1?'':'S')+' · AIM-X'
+    ?count+' BAY'+(count===1?'':'S')+' · AIM-Σ'
     :'GUNS ONLY';
 }
 function saveLoadout(){
@@ -363,13 +402,15 @@ function saveLoadout(){
   renderLoadout();
 }
 
-engineInputs.forEach(input=>input.addEventListener('change',saveLoadout));
-missileInstalled.addEventListener('change',()=>{
-  if(missileInstalled.checked&&!loadout.bays.some(Boolean)){
-    bayInputs.forEach(input=>{input.checked=true;});
-  }
+function setAllBays(value){
+  if(!missileInstalled.checked)return;
+  bayInputs.forEach(input=>{input.checked=value;});
   saveLoadout();
-});
+}
+engineInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+missileInstalled.addEventListener('change',saveLoadout);
+equipAll.addEventListener('click',()=>setAllBays(true));
+clearAll.addEventListener('click',()=>setAllBays(false));
 bayInputs.forEach(input=>input.addEventListener('change',saveLoadout));
 renderLoadout();
 </script>

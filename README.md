@@ -42,10 +42,10 @@ speed, altitude, and health while weather and daylight change around you.
   30 damage per hit.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
-  AIM-X missile bay set holds up to four independently reloading rounds (750 damage, 2,500
-  km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays do
-  nothing. Settings chooses the engine and which of the four bays are installed. Only the
-  Extreme profile's fourth NPC carries a missile.
+  AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 2,500
+  km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
+  EMPTY. Settings chooses the engine and which of the four bays are installed. Hard's third
+  NPC and Extreme's fourth NPC each carry one AIM-Σ.
 - **Missile chase camera** — firing a player missile switches to a third-person camera that
   follows the missile's velocity with a level horizon, shows the airframe, and moves control
   of the missile to the cursor/WASD/arrow keys. **Esc** or **EXIT** returns to the normal
@@ -184,10 +184,12 @@ second, +5 NPC regeneration per game minute, and 1200 player HP; only Easy uses 
 restored from the browser's back/forward cache after a settings change, it detects the mismatch
 and reloads so the new HP/difficulty takes effect.
 
-The **Aircraft Modules** card stores `pilot.engine` (`low` or `high`) and the installed AIM-X
-bays in `pilot.missiles`/`pilot.bays`. The engine changes top speed, boost ceiling and
-acceleration at the next flight load; bays are independent 4.17 s reloads, and the missile HUD
-shows each bay's state. The setting never changes radar range, weather, HP or the normal flight
+The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
+`{ version: 1, engine: 'low' | 'high', missileType: null | 'aim-x', bays: [bool, bool, bool, bool] }`.
+The engine changes top speed, boost ceiling and acceleration at the next flight load; bays are
+independent 4.17 s reloads, and the missile HUD shows each bay's state. Settings presents the
+four bays as mount slots; mounting AIM-Σ leaves them empty until a slot (or Equip all) is
+selected. An absent or malformed object falls back to Low, no missile, four empty bays. The setting never changes radar range, weather, HP or the normal flight
 camera.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
