@@ -363,8 +363,6 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="bay-label">BAY 1</span>
               <select class="bay-type" data-bay-type="0" aria-label="Bay 1 missile type">
                 <option value="">EMPTY</option>
-                <option value="aim-x">AIM-Σ</option>
-                <option value="aim-sx">AIM-ΣX</option>
               </select>
             </div>
             <div class="bay-option" data-bay-card="1">
@@ -372,8 +370,6 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="bay-label">BAY 2</span>
               <select class="bay-type" data-bay-type="1" aria-label="Bay 2 missile type">
                 <option value="">EMPTY</option>
-                <option value="aim-x">AIM-Σ</option>
-                <option value="aim-sx">AIM-ΣX</option>
               </select>
             </div>
             <div class="bay-option" data-bay-card="2">
@@ -381,8 +377,6 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="bay-label">BAY 3</span>
               <select class="bay-type" data-bay-type="2" aria-label="Bay 3 missile type">
                 <option value="">EMPTY</option>
-                <option value="aim-x">AIM-Σ</option>
-                <option value="aim-sx">AIM-ΣX</option>
               </select>
             </div>
             <div class="bay-option" data-bay-card="3">
@@ -390,12 +384,10 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="bay-label">BAY 4</span>
               <select class="bay-type" data-bay-type="3" aria-label="Bay 4 missile type">
                 <option value="">EMPTY</option>
-                <option value="aim-x">AIM-Σ</option>
-                <option value="aim-sx">AIM-ΣX</option>
               </select>
             </div>
           </div>
-          <p class="module-note">Each bay independently mounts an AIM-Σ or AIM-ΣX. Four single-round bays reload every 10 game minutes; keys 1–4 launch. Selecting a catalog missile only changes the preview — it does not auto-load a bay.</p>
+          <p class="module-note">Each bay independently mounts any catalog missile or stays empty. Single-round bays reload on their own timer; keys 1–4 launch. Selecting a catalog missile only changes the preview — it does not auto-load a bay.</p>
         </fieldset>
       </div>
 
@@ -408,7 +400,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           <span class="card-tag">Ordnance</span>
           <h2 id="missile-lab-title">Missile catalog</h2>
         </div>
-        <span class="head-index" id="catalog-index">00 / 02</span>
+        <span class="head-index" id="catalog-index">00 / 05</span>
       </div>
       <div class="missile-workbench">
         <div class="missile-catalog">
@@ -417,21 +409,11 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
             <button type="button" class="missile-item is-selected" data-missile="none" role="option" aria-selected="true">
               <span class="mi-index">00</span>
               <span class="mi-copy"><b>No preview</b><small>Bay loadout unchanged</small></span>
-              <span class="mi-state" id="state-none">ACTIVE</span>
-            </button>
-            <button type="button" class="missile-item" data-missile="aim-x" role="option" aria-selected="false">
-              <span class="mi-index">01</span>
-              <span class="mi-copy"><b>AIM-Σ</b><small>Active radar · 750 dmg</small></span>
-              <span class="mi-state" id="state-aim-x">READY</span>
-            </button>
-            <button type="button" class="missile-item" data-missile="aim-sx" role="option" aria-selected="false">
-              <span class="mi-index">02</span>
-              <span class="mi-copy"><b>AIM-ΣX</b><small>High-speed · 300 dmg</small></span>
-              <span class="mi-state" id="state-aim-sx">READY</span>
+              <span class="mi-state">ACTIVE</span>
             </button>
           </div>
-          <p class="lab-note">The catalog only previews a round. Each bay above chooses AIM-Σ, AIM-ΣX or EMPTY independently.</p>
-          <div class="card-foot"><span>CATALOG · 2 MISSILES</span><span id="catalog-state">NO ORDNANCE</span></div>
+          <p class="lab-note">The catalog previews a round; each bay above chooses any type or EMPTY independently.</p>
+          <div class="card-foot"><span>CATALOG · 5 MISSILES</span><span id="catalog-state">NO ORDNANCE</span></div>
         </div>
 
         <div class="missile-stage" id="missile-stage">
@@ -570,6 +552,24 @@ difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficul
 const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
 const bayTypes=[...document.querySelectorAll('[data-bay-type]')];
 const bayCards=[...document.querySelectorAll('[data-bay-card]')];
+const catalogSpecs=Object.values(MISSILE_CATALOG);
+const catalogFoot=document.querySelector('.missile-catalog .card-foot span');
+if(catalogFoot)catalogFoot.textContent='CATALOG · '+catalogSpecs.length+' MISSILES';
+const bayOptionHtml='<option value="">EMPTY</option>'+catalogSpecs.map(spec=>'<option value="'+spec.id+'">'+spec.name+'</option>').join('');
+bayTypes.forEach(select=>{select.innerHTML=bayOptionHtml;});
+const missileList=document.querySelector('.missile-list');
+for(const [index,spec] of catalogSpecs.entries()){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='missile-item';
+  button.dataset.missile=spec.id;
+  button.setAttribute('role','option');
+  button.setAttribute('aria-selected','false');
+  button.innerHTML='<span class="mi-index">'+String(index+1).padStart(2,'0')+'</span>'+
+    '<span class="mi-copy"><b>'+spec.name+'</b><small>'+spec.catalogRole+'</small></span>'+
+    '<span class="mi-state">READY</span>';
+  missileList.appendChild(button);
+}
 const missileButtons=[...document.querySelectorAll('[data-missile]')];
 const equipAll=document.getElementById('equip-all');
 const clearAll=document.getElementById('clear-all');
@@ -585,9 +585,6 @@ const missileStats=document.getElementById('missile-stats');
 const missileCost=document.getElementById('missile-cost');
 const readoutCode=document.getElementById('readout-code');
 const catalogIndex=document.getElementById('catalog-index');
-const stateNone=document.getElementById('state-none');
-const stateAimX=document.getElementById('state-aim-x');
-const stateAimSX=document.getElementById('state-aim-sx');
 const recordPoints=document.getElementById('record-points');
 const recordKills=document.getElementById('record-kills');
 const recordRuns=document.getElementById('record-runs');
@@ -649,50 +646,58 @@ function renderRecord(){
   setRecordState(online?'SYNCED':'SERVER OFFLINE · CACHE');
 }
 let recordMirrorTimer=0;
-function mirrorSettings(){
+function mirrorSettings(immediate=false){
   if(!playerData)return;
   clearTimeout(recordMirrorTimer);
-  recordMirrorTimer=setTimeout(async()=>{
-    recordMirrorTimer=0;
+  recordMirrorTimer=0;
+  const run=async()=>{
     playerData.settings=readSettingsFromLocalStorage();
     setRecordState('SAVING...');
-    const ok=await savePlayerData(playerData);
+    const ok=await savePlayerData(playerData, immediate ? {keepalive:true} : {});
     setRecordState(ok?'SYNCED':'LOCAL ONLY · CACHE');
     if(ok)renderRecord();
-  },350);
+  };
+  if(immediate)run();
+  else recordMirrorTimer=setTimeout(run,350);
+}
+function updateCatalogStates(selectedId){
+  missileButtons.forEach(button=>{
+    const isNone=button.dataset.missile==='none';
+    const selected=button.dataset.missile===(selectedId||'none');
+    button.classList.toggle('is-selected',selected);
+    button.setAttribute('aria-selected',String(selected));
+    const state=button.querySelector('.mi-state');
+    if(state)state.textContent=isNone?(selected?'ACTIVE':'STANDBY'):(selected?'SELECTED':'READY');
+  });
 }
 function renderMissileReadout(){
   const spec=loadout.missileType?MISSILE_CATALOG[loadout.missileType]:null;
-  missileButtons.forEach(button=>{
-    const selected=button.dataset.missile===(loadout.missileType||'none');
-    button.classList.toggle('is-selected',selected);
-    button.setAttribute('aria-selected',String(selected));
-  });
   if(!spec){
+    updateCatalogStates(null);
     missileName.textContent='No ordnance';
     missileRole.textContent='No missile selected for preview. Each bay keeps its own mounted type.';
     readoutCode.textContent='—';
-    missileStats.innerHTML=Array.from({length:16},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
-    missileCost.textContent='Select a missile to inspect its airframe; every bay can mount either type independently.';
+    missileStats.innerHTML=Array.from({length:13},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
+    missileCost.textContent='Select a missile to inspect its airframe; every bay can mount any catalog type independently.';
     catalogState.textContent='NO PREVIEW';
     previewStatus.textContent='NO ORDNANCE';
     stageIndex.textContent='00';
     stageTitle.textContent='GUNS / PREVIEW';
-    catalogIndex.textContent='00 / 02';
+    catalogIndex.textContent='00 / '+String(catalogSpecs.length).padStart(2,'0');
     stageEmpty.hidden=false;
-    stateNone.textContent='ACTIVE';
-    stateAimX.textContent='READY';
-    stateAimSX.textContent='READY';
     setPreviewMissile(null);
     return;
   }
   const m=missileMetrics(spec);
-  const isSX=spec.id==='aim-sx';
-  missileName.innerHTML=isSX?'AIM-<em>ΣX</em>':'AIM-<em>Σ</em>';
+  const number=Object.keys(MISSILE_CATALOG).indexOf(spec.id)+1;
+  const count=String(catalogSpecs.length).padStart(2,'0');
+  updateCatalogStates(spec.id);
+  missileName.innerHTML='AIM-<em>'+spec.name.replace('AIM-','')+'</em>';
   missileRole.textContent=spec.longName+' · '+spec.role;
-  readoutCode.textContent=isSX?'M-02 / AIM-SX':'M-01 / AIM-X';
+  readoutCode.textContent='M-'+String(number).padStart(2,'0')+' / '+spec.id.toUpperCase();
   const stats=[
     ['Flight time','<dd>'+formatMinutes(spec.flightGameMinutes)+' game<small>'+formatSeconds(m.flightRealSeconds)+' s real</small></dd>'],
+    ['Bay reload','<dd>'+formatMinutes(spec.reloadGameMinutes)+' game<small>'+formatSeconds(m.reloadRealSeconds)+' s real</small></dd>'],
     ['Damage','<dd>'+spec.damage+'<small>single warhead</small></dd>'],
     ['Boost speed','<dd>'+spec.speedKmh.toLocaleString('en-US')+' km/h<small>'+Math.round(m.speedMps)+' m/s</small></dd>'],
     ['Boost accel','<dd>'+spec.accelKmhPerS.toLocaleString('en-US')+' km/h/s<small>'+m.accelMps2.toFixed(1)+' m/s²</small></dd>'],
@@ -702,20 +707,17 @@ function renderMissileReadout(){
     ['Turn radius','<dd>'+Math.round(m.turnRadius)+' m<small>at full rate</small></dd>'],
     ['Lateral load','<dd>'+m.lateralG.toFixed(1)+' g<small>at full rate</small></dd>'],
     ['Turn cost','<dd>'+formatMinutes(spec.turnCostGameMinutesPer45)+' game<small>per 45° cumulative</small></dd>'],
-    ['Turn budget','<dd>'+Math.round(m.turnBudgetDegrees)+'°<small>'+m.turn45Count+' × 45° before motor dry</small></dd>'],
+    ['Turn budget','<dd>'+Math.round(m.turnBudgetDegrees)+'°<small>'+m.turn45Count.toFixed(1)+' × 45° before motor dry</small></dd>'],
     ['Hit radius','<dd>'+spec.hitRadius+' m<small>proximity fuse</small></dd>']
   ];
   missileStats.innerHTML=stats.map(([term,value])=>'<div class="stat"><dt>'+term+'</dt>'+value+'</div>').join('');
-  missileCost.innerHTML='Steering is a budget: every cumulative <b>45°</b> of steering removes <b>'+formatMinutes(spec.turnCostGameMinutesPer45)+'</b> from the <b>'+formatMinutes(spec.flightGameMinutes)+'</b> motor. After motor dry, speed bleeds at <b>'+spec.decelKmhPerS+' km/h/s</b>, or <b>'+Math.round(spec.decelKmhPerS*spec.verticalDecelFactor)+' km/h/s</b> once vertical speed exceeds 25 km/h.';
+  missileCost.innerHTML='<b>Trade-off:</b> '+spec.tradeoff+' Steering is a budget: every cumulative <b>45°</b> of steering removes <b>'+formatMinutes(spec.turnCostGameMinutesPer45)+'</b> from the <b>'+formatMinutes(spec.flightGameMinutes)+'</b> motor. After motor dry, speed bleeds at <b>'+spec.decelKmhPerS+' km/h/s</b>, or <b>'+Math.round(spec.decelKmhPerS*spec.verticalDecelFactor)+' km/h/s</b> once vertical speed exceeds 25 km/h.';
   catalogState.textContent=spec.name+' SELECTED';
   previewStatus.textContent=spec.name+' / LIVE MODEL';
-  stageIndex.textContent=isSX?'02':'01';
+  stageIndex.textContent=String(number).padStart(2,'0');
   stageTitle.textContent=spec.name.toUpperCase()+' / PREVIEW';
-  catalogIndex.textContent=(isSX?'02':'01')+' / 02';
+  catalogIndex.textContent=String(number).padStart(2,'0')+' / '+count;
   stageEmpty.hidden=true;
-  stateNone.textContent='STANDBY';
-  stateAimX.textContent=isSX?'READY':'SELECTED';
-  stateAimSX.textContent=isSX?'SELECTED':'READY';
   setPreviewMissile(loadout.missileType);
 }
 function renderLoadout(){
@@ -747,7 +749,7 @@ function saveLoadout(){
     setStatus('SAVED · MODULES');
   }catch(_){setStatus('STORAGE UNAVAILABLE');}
   renderLoadout();
-  mirrorSettings();
+  mirrorSettings(true);
 }
 function selectMissile(id){
   loadout.missileType=MISSILE_CATALOG[id]?id:null;
@@ -773,31 +775,32 @@ let previewModels={};
 let previewMissile=null,previewDragging=false,previewYaw=.55,previewPitch=-.12,previewSpin=0,previewLastX=0,previewLastY=0;
 
 function buildMissileModel(spec){
-  const isSX=spec.id==='aim-sx';
+  const v=spec.visual||{};
+  const length=v.previewLength??2.5;
   const group=new THREE.Group();
-  const bodyMat=new THREE.MeshStandardMaterial({color:isSX?0xc3d0d8:0xdde6e8,metalness:.5,roughness:.36});
-  const darkMat=new THREE.MeshStandardMaterial({color:0x0b222e,metalness:.82,roughness:.2});
-  const accentMat=new THREE.MeshStandardMaterial({color:isSX?0xffb45a:0x64d8ff,metalness:.45,roughness:.2,emissive:isSX?0x4d2608:0x0b3c4d,emissiveIntensity:.8});
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,isSX?3.05:2.5,24),bodyMat);
+  const bodyMat=new THREE.MeshStandardMaterial({color:v.body??0xdde6e8,metalness:.5,roughness:.36});
+  const darkMat=new THREE.MeshStandardMaterial({color:v.nose??0x0b222e,metalness:.82,roughness:.2});
+  const accentMat=new THREE.MeshStandardMaterial({color:v.accent??0x64d8ff,metalness:.45,roughness:.2,emissive:v.accentEmissive??0x0b3c4d,emissiveIntensity:.8});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,length,24),bodyMat);
   body.rotation.x=Math.PI/2;
   group.add(body);
   const nose=new THREE.Mesh(new THREE.ConeGeometry(.16,.62,24),darkMat);
   nose.rotation.x=-Math.PI/2;
-  nose.position.z=isSX?-1.84:-1.56;
+  nose.position.z=-(length/2+.31);
   group.add(nose);
   const seeker=new THREE.Mesh(new THREE.CylinderGeometry(.145,.16,.16,24),accentMat);
   seeker.rotation.x=Math.PI/2;
-  seeker.position.z=isSX?-1.60:-1.32;
+  seeker.position.z=-(length/2+.07);
   group.add(seeker);
   const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.22,24),darkMat);
   nozzle.rotation.x=Math.PI/2;
-  nozzle.position.z=isSX?1.62:1.34;
+  nozzle.position.z=length/2+.09;
   group.add(nozzle);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.163,.012,8,32),accentMat);
   ring.position.z=.18;
   group.add(ring);
   const rearRing=new THREE.Mesh(new THREE.TorusGeometry(.16,.009,8,32),darkMat);
-  rearRing.position.z=.85;
+  rearRing.position.z=length*.34;
   group.add(rearRing);
   const finGeo=new THREE.BoxGeometry(.78,.025,.30);
   const canardGeo=new THREE.BoxGeometry(.50,.022,.22);
@@ -807,17 +810,17 @@ function buildMissileModel(spec){
     blade.position.x=.38;
     tail.add(blade);
     tail.rotation.z=i*Math.PI/2;
-    tail.position.z=isSX?1.31:1.03;
+    tail.position.z=length/2-.22;
     group.add(tail);
     const canard=new THREE.Group();
     const cBlade=new THREE.Mesh(canardGeo,darkMat);
     cBlade.position.x=.25;
     canard.add(cBlade);
     canard.rotation.z=i*Math.PI/2;
-    canard.position.z=isSX?-.88:-.62;
+    canard.position.z=-length/2+.63;
     group.add(canard);
   }
-  group.scale.setScalar(isSX?.88:.92);
+  group.scale.setScalar(.9);
   group.rotation.x=previewPitch;
   group.rotation.y=previewYaw;
   return group;
@@ -909,6 +912,12 @@ initMissilePreview();
 renderLoadout();
 renderRecord();
 if(getPlayerDataSource()==='server')mirrorSettings();
+
+window.addEventListener('pagehide',()=>{
+  if(!playerData)return;
+  playerData.settings=readSettingsFromLocalStorage();
+  savePlayerData(playerData,{keepalive:true});
+});
 
 downloadData.addEventListener('click',async()=>{
   setStatus('DOWNLOADING · JSON');

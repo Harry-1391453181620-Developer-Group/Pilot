@@ -42,26 +42,39 @@ speed, altitude, and health while weather and daylight change around you.
   30 damage per hit.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
-  missile bay set holds up to four independently reloading rounds (10 game-minute / 8.33 s
-  reload). The catalog offers two rounds:
+  missile bay set holds up to four independently reloading rounds; each bay's reload timer is
+  set by the mounted round. The catalog offers five rounds with deliberately different
+  trade-offs:
   - **AIM-Σ** — 750 damage, 1,250 km/h boost, 800 km/h/s acceleration, 1.95 rad/s turn,
-    15 game-minute motor, 250 km/h/s glide, 6 m fuse. Every cumulative 45° of guidance removes
-    1 game minute of motor; after motor dry it bleeds 250 km/h/s, or 25 km/h/s while vertical
-    speed is over 25 km/h.
+    15 game-minute motor, 10 game-minute reload, 250 km/h/s glide, 6 m fuse. Every cumulative
+    45° of guidance removes 1 game minute of motor; after motor dry it bleeds 250 km/h/s, or
+    25 km/h/s while vertical speed is over 25 km/h.
   - **AIM-ΣX** — 300 damage, 5,500 km/h boost, 1,000 km/h/s acceleration, 0.6 s per 45° at
     full rate (1.309 rad/s), 250 m authored turn radius, 50 g lateral, 10 game-minute motor,
-    300 km/h/s glide, 4 m fuse. It uses the same 1-game-minute-per-45° guidance budget.
+    10 game-minute reload, 300 km/h/s glide, 4 m fuse.
+  - **AIM-ΣH "Hammer"** — 900 damage, 2,300 km/h boost, 620 km/h/s acceleration, 0.95 rad/s
+    turn, 18 game-minute motor, **16 game-minute reload**, 200 km/h/s glide, 9 m fuse,
+    1.5 game-minute cost per 45° and a 540° turn budget. It hits hard but is sluggish and
+    punishes a missed first pass.
+  - **AIM-ΣL "Kite"** — 480 damage, 1,650 km/h boost, 380 km/h/s acceleration, 1.15 rad/s
+    turn, 26 game-minute motor, 13 game-minute reload, 140 km/h/s glide, 8 m fuse,
+    0.6 game-minute cost per 45° and a 1,950° turn budget. It can chase for a long time but
+    cannot quickly finish a healthy target.
+  - **AIM-ΣD "Duelist"** — 420 damage, 3,100 km/h boost, 1,400 km/h/s acceleration, 3.2 rad/s
+    turn (0.25 s per 45°), only a 6 game-minute motor, 6 game-minute reload, 420 km/h/s glide,
+    3.2 m fuse, 1.25 game-minute cost per 45° and a 216° turn budget. It is a close-range
+    snap-shot round with almost no margin after a miss.
 
   Keys 1–4 launch the loaded round from that bay; empty bays report EMPTY. Settings chooses the
   engine and gives **each bay its own type selector**, so one bay can carry AIM-Σ while another
-  carries AIM-ΣX. Every loaded bay shows its own mounted model in Settings and in the flight HUD
-  (for example `1 AIM-Σ READY`, `2 AIM-ΣX READY`, or `1 AIM-ΣX 10:00` while reloading). The
-  catalog is a preview only: it lists both rounds, renders the chosen one as a live Three.js
-  model and shows only the shared flight, damage, speed, acceleration, glide, turn, 45°-turn,
+  carries AIM-ΣH. Every loaded bay shows its own mounted model in Settings and in the flight HUD
+  (for example `1 AIM-Σ READY`, `2 AIM-ΣH READY`, or `1 AIM-ΣD 6:00` while reloading). The
+  catalog is a preview only: it lists all five rounds, renders the chosen one as a live Three.js
+  model and shows flight time, bay reload, damage, speed, acceleration, glide, turn, 45°-turn,
   radius, lateral-load, turn-cost, budget and hit-radius data. Selecting a catalog row does not
-  auto-load or change any bay. Bay load, guidance and motor are intentionally omitted because
-  they are identical across the catalog. On Extreme only, NPC #4 carries one AIM-ΣX (300 damage,
-  10 game-minute reload); the other NPCs remain gun-only.
+  auto-load or change any bay. Guidance and motor are omitted because they are shared; bay load
+  also stays omitted. Reload is shown because it differs by round. On Extreme only, NPC #4
+  carries one AIM-ΣX (300 damage, 10 game-minute reload); the other NPCs remain gun-only.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
   liveries, 1,000 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
@@ -211,21 +224,21 @@ restored from the browser's back/forward cache after a settings change, it detec
 and reloads so the new HP/difficulty takes effect.
 
 The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
-`{ version: 2, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx', bays: [null | 'aim-x' | 'aim-sx', ...] }`.
+`{ version: 2, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d', bays: [null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d', ...] }`.
 `missileType` is only the current catalog preview; the four `bays` entries are the authoritative
-mounted types, so a mixed loadout such as `['aim-x', 'aim-sx', null, 'aim-x']` is valid. Version 1
+mounted types, so a mixed loadout such as `['aim-x', 'aim-sx', 'aim-h', 'aim-d']` is valid. Version 1
 objects (`missileType` plus four booleans) are migrated automatically: every `true` bay inherits the
 old mount type and every `false` bay becomes empty. The engine changes top speed, boost ceiling and
-acceleration at the next flight load; bays are independent 10 game-minute (8.33 s) reloads, each
-using its own missile motor/flight envelope, and the HUD shows each bay's own type and state.
-Settings presents four per-bay type selectors (EMPTY / AIM-Σ / AIM-ΣX); Equip all copies the
-current catalog preview into all four slots, and Clear all empties them. The **Missile Catalog** is
-independent of bay loadout and only previews a round as a live Three.js model. The readout shows
-flight time, damage, boost speed/acceleration, glide deceleration, turn rate, 45° turn time/radius,
-lateral load, turn-time cost, turn budget and hit radius; reload, bay load, guidance and motor are
-deliberately omitted because they are shared by every missile. An absent or malformed object falls
-back to Low, no preview, four empty bays. The setting never changes radar range, weather, HP or the
-normal flight camera.
+acceleration at the next flight load; bays are independent reloads whose duration comes from the
+mounted round, each using its own missile motor/flight envelope, and the HUD shows each bay's own type
+and state. Settings presents four per-bay type selectors (EMPTY plus all five catalog rounds);
+Equip all copies the current catalog preview into all four slots, and Clear all empties them. The
+**Missile Catalog** is independent of bay loadout and only previews a round as a live Three.js
+model. The readout shows flight time, bay reload, damage, boost speed/acceleration, glide
+deceleration, turn rate, 45° turn time/radius, lateral load, turn-time cost, turn budget and hit
+radius; bay load, guidance and motor are deliberately omitted because they are shared by every
+missile. An absent or malformed object falls back to Low, no preview, four empty bays. The setting
+never changes radar range, weather, HP or the normal flight camera.
 
 ### Pilot record
 

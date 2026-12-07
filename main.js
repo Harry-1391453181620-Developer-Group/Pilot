@@ -3672,21 +3672,21 @@ const MISSILE_SMOKE_PALETTE = [
 ];
 
 function makeMissileMesh(scale = 1, spec = AIM_X_SPEC) {
-    const isSX = spec?.id === 'aim-sx';
-    const length = isSX ? 1.92 : 1.55;
+    const visual = spec?.visual || {};
+    const length = visual.length ?? 1.55;
     const bodyMat = new THREE.MeshStandardMaterial({
-        color: isSX ? 0xbecbd4 : 0xdce7ee,
+        color: visual.body ?? 0xdce7ee,
         metalness: 0.35,
         roughness: 0.42
     });
     const noseMat = new THREE.MeshStandardMaterial({
-        color: isSX ? 0x111a20 : 0x6b7d8a,
+        color: visual.nose ?? 0x6b7d8a,
         metalness: 0.4,
         roughness: 0.5
     });
     const accentMat = new THREE.MeshStandardMaterial({
-        color: isSX ? 0xffb45a : 0x64d8ff,
-        emissive: isSX ? 0x4d2608 : 0x0b3c4d,
+        color: visual.accent ?? 0x64d8ff,
+        emissive: visual.accentEmissive ?? 0x0b3c4d,
         emissiveIntensity: 0.65,
         metalness: 0.45,
         roughness: 0.3
@@ -3718,7 +3718,7 @@ function makeMissileMesh(scale = 1, spec = AIM_X_SPEC) {
 
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTex,
-        color: isSX ? 0xff9b4a : 0xffad62,
+        color: visual.flame ?? 0xffad62,
         transparent: true,
         opacity: 0.95,
         blending: THREE.AdditiveBlending,
