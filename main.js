@@ -2,6 +2,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MISSILE_CATALOG, DEFAULT_MISSILE_ID } from './missile-data.js';
 import { readLoadout } from './loadout-data.js';
+import {
+    loadPlayerData,
+    savePlayerData,
+    scoreFor,
+    readSettingsFromLocalStorage,
+    applySettingsToLocalStorage,
+    getPlayerDataSource,
+    getPlayerDataFile
+} from './player-data.js';
 
 /* ============================================================
    0. Helpers, constants and DOM
@@ -35,6 +44,14 @@ function segmentPointDistSq(point, a, b) {
     const cy = a.y + aby * t - point.y;
     const cz = a.z + abz * t - point.z;
     return cx * cx + cy * cy + cz * cz;
+}
+
+/* Load the local JSON record before any gameplay constants are read. When the
+   server file is available it is authoritative for settings; localStorage is
+   only the synchronous cache/fallback. */
+const playerData = await loadPlayerData();
+if (getPlayerDataSource() === 'server' && playerData.settings) {
+    applySettingsToLocalStorage(playerData.settings);
 }
 
 /* Easy = readable duel AI, Hard = original aggressive AI, Extreme = a
@@ -212,6 +229,10 @@ const cloudAmount = readCloudAmount();
 const cloudAmountScale = cloudAmount / 100;
 const cloudCoverageScale = 0.15 + cloudAmountScale * 0.85;
 const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
+
+/* Snapshot the settings that were actually applied so the JSON record stays
+   in sync with the game even when the player never opens the settings page. */
+playerData.settings = readSettingsFromLocalStorage();
 
 // Settings are read when this module is evaluated. If the browser restores this
 // page from the back/forward cache after the settings page changed, re-evaluate
@@ -1708,12 +1729,13 @@ const state = {
     stallFactor: 0
 };
 
-const player = { hp: PLAYER_MAX_HP, kills: 0 };
+const player = { hp: PLAYER_MAX_HP, kills: 0, runPoints: 0 };
 
 const gameState = {
     playing: true,
     dead: false,
-    overTimer: 0
+    overTimer: 0,
+    runRecorded: false
 };
 
 let playerWreck = null;
@@ -1722,6 +1744,45 @@ let cameraShakeSeed = 0;
 const deathCamPos = new THREE.Vector3();
 const deathCamLook = new THREE.Vector3();
 let deathCamTime = 0;
+
+let runStartedAt = Date.now();
+let playerSaveTimer = 0;
+
+function updatePilotHud() {
+    elPoints.textContent = playerData.points;
+}
+
+function syncPlayerSettings() {
+    playerData.settings = readSettingsFromLocalStorage();
+}
+
+function schedulePlayerSave() {
+    syncPlayerSettings();
+    clearTimeout(playerSaveTimer);
+    playerSaveTimer = setTimeout(() => {
+        playerSaveTimer = 0;
+        savePlayerData(playerData);
+    }, 500);
+}
+
+function flushPlayerSave(keepalive = false) {
+    syncPlayerSettings();
+    clearTimeout(playerSaveTimer);
+    playerSaveTimer = 0;
+    return savePlayerData(playerData, { keepalive });
+}
+
+function creditKillPoints() {
+    const points = scoreFor(difficulty);
+    if (!points) return;
+    playerData.points += points;
+    playerData.totalKills += 1;
+    playerData.killsByDifficulty[difficulty] =
+        (playerData.killsByDifficulty[difficulty] || 0) + 1;
+    player.runPoints += points;
+    updatePilotHud();
+    schedulePlayerSave();
+}
 
 const keys = new Set();
 
@@ -4123,6 +4184,7 @@ function killNpc(npc, credit = true, fromGround = false) {
 
     if (credit) {
         player.kills++;
+        creditKillPoints();
         elKills.textContent = player.kills;
         showHitMarker(true);
         hudAcc = 1;
@@ -4236,7 +4298,22 @@ function impactPlayerWreck() {
 }
 
 function showGameOver() {
+    if (gameState.runRecorded) return;
+    gameState.runRecorded = true;
+
+    playerData.runs.push({
+        at: new Date().toISOString(),
+        difficulty,
+        kills: player.kills,
+        points: player.runPoints,
+        durationSec: Math.max(0, Math.round((Date.now() - runStartedAt) / 1000))
+    });
+    playerData.runs = playerData.runs.slice(-200);
+    flushPlayerSave();
+
     elGoKills.textContent = player.kills;
+    elGoScore.textContent = '+' + player.runPoints;
+    elGoPoints.textContent = playerData.points;
     elGameOver.classList.add('show');
     document.body.classList.add('game-over');
     restartBtn.blur();
@@ -4260,6 +4337,9 @@ function restartGame() {
 
     player.hp = PLAYER_MAX_HP;
     player.kills = 0;
+    player.runPoints = 0;
+    gameState.runRecorded = false;
+    runStartedAt = Date.now();
 
     state.speed = START_SPEED;
     state.throttle = 0.50;
@@ -4310,6 +4390,7 @@ function restartGame() {
     resetNpcs();
     refreshHealthHud();
     elKills.textContent = '0';
+    updatePilotHud();
     hudAcc = 1;
 }
 
@@ -4442,6 +4523,7 @@ const elThrottle = document.getElementById('throttle');
 const elThrPct = document.getElementById('thr-pct');
 const elTime = document.getElementById('time');
 const elKills = document.getElementById('kills');
+const elPoints = document.getElementById('points');
 const elHp = document.getElementById('hp');
 const elHpBar = document.getElementById('hpbar');
 
@@ -4605,6 +4687,8 @@ const elExplosionFlash = document.getElementById('explosion-flash');
 const elCloudVeil = document.getElementById('cloud-veil');
 const elGameOver = document.getElementById('gameover');
 const elGoKills = document.getElementById('go-kills');
+const elGoScore = document.getElementById('go-score');
+const elGoPoints = document.getElementById('go-points');
 const elEngineMode = document.getElementById('engine-mode');
 const elMissileAlert = document.getElementById('missile-alert');
 const restartBtn = document.getElementById('restart');
@@ -4628,6 +4712,7 @@ function updateHud(dt) {
         m.active && m.owner === 'npc' && m.target === 'player');
     if (elMissileAlert) elMissileAlert.hidden = !inbound;
     elKills.textContent = player.kills;
+    elPoints.textContent = playerData.points;
 
     elWx.textContent = WEATHER_LABEL[weatherState.current];
 
@@ -4651,9 +4736,15 @@ function updateHud(dt) {
    ============================================================ */
 initNpcs();
 refreshHealthHud();
+updatePilotHud();
+runStartedAt = Date.now();
 restartBtn.addEventListener('click', () => {
     restartGame();
     restartBtn.blur();
+});
+
+window.addEventListener('pagehide', () => {
+    flushPlayerSave(true);
 });
 
 const clock = new THREE.Clock();
@@ -4707,6 +4798,12 @@ window.addEventListener('resize', () => {
 window.__flightDebug = {
     state,
     player,
+    playerData,
+    savePlayerData,
+    flushPlayerSave,
+    showGameOver,
+    getPlayerDataSource,
+    getPlayerDataFile,
     aircraft,
     npcs,
     camera,

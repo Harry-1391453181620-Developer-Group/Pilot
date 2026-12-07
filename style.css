@@ -71,6 +71,8 @@ body {
 
 .value.wx { color: #ffd36e; }
 
+.value.points { color: #ffd36e; }
+
 .value.hp-val { min-width: 34px; color: #ff9079; }
 .value.hp-val.low { color: #ff4f45; }
 
@@ -358,8 +360,9 @@ body {
 
 .go-stats {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 36px;
+    gap: 18px 30px;
     margin-bottom: 24px;
 }
 

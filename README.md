@@ -87,8 +87,15 @@ speed, altitude, and health while weather and daylight change around you.
 - **Plane radar** — a heading-up 4 km scope in the lower-left shows enemy aircraft as red
   triangles and bullets as amber dots, with range rings, a sweep and a contact count. NPC
   fighters have a 1.5 km radar and only fire when the player is detected.
-- **HUD and feedback** — speed, altitude, throttle, HP, kills, weather, time, hit markers,
-  damage vignette, health bars, and a restart screen.
+- **HUD and feedback** — speed, altitude, throttle, HP, kills, points, weather, time, hit
+  markers, damage vignette, health bars, and a restart screen.
+- **Local pilot record** — every credited kill adds points to the player's local record:
+  Easy +1, Medium +2, Hard +3, Extreme +4. Total points and the current run score appear in
+  the HUD, the game-over card shows run/total points, and the settings page has a **Pilot
+  Record** card with totals, per-difficulty kills, recent runs, the data-file path, a JSON
+  download and a reload control. The record lives in `data/player-data.json` (settings and
+  missile loadout included); the browser keeps a localStorage cache and keeps playing if the
+  local API is unavailable.
 - **Flight settings** — a gear button in the top-right opens a separate settings page. The
   cloud-population slider runs from 0–100% (plus No clouds/Sparse/Light/Balanced/Full presets),
   persists in `localStorage`, and is applied on the next flight load. At 0% the volumetric
@@ -117,6 +124,9 @@ node static-server.js
 ```
 
 Open <http://127.0.0.1:8123/>.
+
+The first load creates `data/player-data.json`. That file is the pilot record; copy it (and the
+previous `player-data.json.bak`) to back it up. `data/` is gitignored because it is personal data.
 
 Use a different port:
 
@@ -176,8 +186,10 @@ Pilot/
 ├─ settings.html       cloud, threat, engine, missile catalog and bay settings page
 ├─ style.css           HUD, settings button, touch controls, responsive layout
 ├─ main.js             scene, flight model, weather, clouds, AI, combat, missiles, radar
+├─ player-data.js      local JSON schema, scoring and browser store
 ├─ missile-data.js     shared missile catalog and envelope metrics
-├─ static-server.js    zero-dependency local server
+├─ static-server.js    zero-dependency local server with the player-data API
+├─ data/               player-data.json created on first load (gitignored)
 ├─ README.md
 └─ LICENSE
 ```
@@ -215,6 +227,21 @@ deliberately omitted because they are shared by every missile. An absent or malf
 back to Low, no preview, four empty bays. The setting never changes radar range, weather, HP or the
 normal flight camera.
 
+### Pilot record
+
+Points are awarded only for credited player kills (an NPC that crashes on its own earns
+nothing): Easy +1, Medium +2, Hard +3, Extreme +4. Each flight appends a run
+`{ at, difficulty, kills, points, durationSec }`; the 200 most recent runs are kept. Totals
+live in `points`, `totalKills` and `killsByDifficulty`.
+
+`node static-server.js` exposes `GET/POST /api/player-data`. Writes go to a temporary file,
+the previous JSON is copied to `player-data.json.bak`, then the temporary file is renamed
+over the target. A corrupt file is preserved as `player-data.json.corrupt-<timestamp>` and
+a fresh record is created. The raw `/data/` path is not served; only the API returns it.
+The settings card can download the current JSON or reload it from disk. If the API is not
+reachable (for example the page is opened without the local server), the game uses the
+localStorage cache and shows `LOCAL CACHE` on the settings page.
+
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
   active cloud types. The current build uses one to four types depending on the value.
@@ -239,9 +266,12 @@ normal flight camera.
 - The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.
-- The settings page is a separate document; all values are stored locally and applied on the
-  next flight load. There is no backend or account path; the Three.js live preview and the game
-load their modules through the CDN import map.
+- The settings page is a separate document; all values are stored locally and mirrored into
+  `data/player-data.json` by the loopback API. There is no account system or remote backend.
+  The Three.js live preview and the game load their modules through the CDN import map.
+- Netlify (or any static host) cannot run `static-server.js`; the deployed site therefore has
+  no player-data API. Use the local server for record-keeping, and keep the Netlify deployment
+  as a demo or take it down.
 - The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.
 - The static server binds to `127.0.0.1`; it is intended for local development and play.
 - To use the game offline, download Three.js 0.161.0 and update the import map to your local
