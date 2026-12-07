@@ -42,7 +42,7 @@ speed, altitude, and health while weather and daylight change around you.
   30 damage per hit.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
-  AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 2,500
+  AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 1,250
   km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
   EMPTY. Settings chooses the engine and which of the four bays are installed. NPCs are
   gun-only at every difficulty; AIM-Σ is a player-only module.
@@ -57,7 +57,10 @@ speed, altitude, and health while weather and daylight change around you.
   same-direction and opposite-direction passes both count, a pure sideways cross does not.
   Inside 750 m a chased NPC uses a wide 3-D jink of roughly 45–70° (about 57° lateral plus
   10–14° vertical); beyond 750 m it is free to manoeuvre normally instead of being pinned to
-  the player's heading. A soft distance floor prevents close head-on overruns.
+  the player's heading. A soft distance floor prevents close head-on overruns. When a player
+  missile locks an NPC, its evasion exceeds the Extreme profile: 4.0 rad/s turn, 1.62 bank
+  factor (1.16 rad cap), and stronger 3-D swing. AIM-Σ itself is now 1,250 km/h with a
+  1.95 rad/s turn rate (half speed and 25% less agile than before).
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
   ticks: +5 HP each. (Extreme NPCs also use the player's +5 rate; Easy, Medium and Hard NPCs
   use +1.) Extreme raises the player's full HP to 1200.

@@ -144,10 +144,10 @@ const GUN_CONVERGENCE = 700;
 /* Modular ordnance: four single-missile bays, one missile type for now. */
 const MISSILE_BAY_COUNT = 4;
 const MISSILE_TYPE_ID = 'aim-x';
-const MISSILE_SPEED = 2500 * KMH;
+const MISSILE_SPEED = 1250 * KMH;
 const MISSILE_DAMAGE = 750;
 const MISSILE_HIT_RADIUS = 6;
-const MISSILE_TURN_RATE = 2.6;
+const MISSILE_TURN_RATE = 1.95;
 const MISSILE_BOOST_SECONDS = 15 / GAME_MINUTES_PER_SECOND;
 const MISSILE_RELOAD_SECONDS = 5 / GAME_MINUTES_PER_SECOND;
 const PLAYER_BAY_LOCALS = [
@@ -200,6 +200,10 @@ const NPC_HARD_WEAVE_REENGAGE = extremeDifficulty ? 0.14 : (difficulty === 'hard
 const NPC_HARD_SPEED_RESPONSE = extremeDifficulty ? 2.00 : (difficulty === 'hard' ? 1.70 : 1.05);
 const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : (difficulty === 'hard' ? 1.22 : 0.85);
 const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : (difficulty === 'hard' ? 0.96 : 0.72);
+const NPC_EVADE_BANK_FACTOR = 1.62;
+const NPC_EVADE_BANK_MAX = 1.16;
+const NPC_EVADE_SPEED_RESPONSE = 2.55;
+const NPC_EVADE_TURN_RATE = 4.0;
 const NPC_BULLET_COUNT = 240;
 const PLAYER_BULLET_COUNT = 480;
 const MAX_PARTICLES = 700;
@@ -2986,18 +2990,19 @@ function updateNpcs(dt) {
             }
         }
 
-        /* A missile lock makes every NPC evade at Extreme-tier agility, even in
-           Easy/Medium/Hard. This is a steering override only; no teleporting. */
+        /* A missile lock makes every NPC evade beyond Extreme-tier agility,
+           even on Easy/Medium/Hard. This is a steering override only; no
+           teleporting. */
         if (missileEvading) {
             const evadeSwing = Math.sin(elapsed * 3.4 + npc.index * 1.7);
             const evadeSwingY = Math.sin(elapsed * 2.7 + npc.index * 0.9);
             _npcDesired.copy(_forward)
-                .addScaledVector(_npcScreenRight, evadeSwing * 1.15)
-                .addScaledVector(WORLD_UP, evadeSwingY * 0.45)
+                .addScaledVector(_npcScreenRight, evadeSwing * 1.45)
+                .addScaledVector(WORLD_UP, evadeSwingY * 0.55)
                 .addScaledVector(_npcAway, 0.35);
             targetSpeed = NPC_MAX_SPEED;
-            turnRate = Math.max(turnRate, 3.2);
-            weave = evadeSwing * 1.15;
+            turnRate = Math.max(turnRate, NPC_EVADE_TURN_RATE);
+            weave = evadeSwing * 1.45;
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
@@ -3008,7 +3013,7 @@ function updateNpcs(dt) {
 
         npc.dir.lerp(_npcDesired, 1 - Math.exp(-dt * turnRate)).normalize();
 
-        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (missileEvading ? 2.2 : (hardDifficulty ? NPC_HARD_SPEED_RESPONSE : NPC_SPEED_RESPONSE))));
+        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (missileEvading ? NPC_EVADE_SPEED_RESPONSE : (hardDifficulty ? NPC_HARD_SPEED_RESPONSE : NPC_SPEED_RESPONSE))));
         npc.speed = clamp(npc.speed, NPC_MIN_SPEED, NPC_MAX_SPEED);
         npc.group.position.addScaledVector(npc.dir, npc.speed * dt);
 
@@ -3038,10 +3043,11 @@ function updateNpcs(dt) {
         _npcMat4.lookAt(npc.group.position, _npcLook, WORLD_UP);
         npc.group.quaternion.setFromRotationMatrix(_npcMat4);
 
-        const bankHard = hardDifficulty || missileEvading;
-        npc.bank += (clamp(-weave * (bankHard ? NPC_HARD_BANK_FACTOR : NPC_BANK_FACTOR),
-            -(bankHard ? NPC_HARD_BANK_MAX : NPC_BANK_MAX),
-            bankHard ? NPC_HARD_BANK_MAX : NPC_BANK_MAX) - npc.bank) *
+        const bankFactor = missileEvading ? NPC_EVADE_BANK_FACTOR
+            : (hardDifficulty ? NPC_HARD_BANK_FACTOR : NPC_BANK_FACTOR);
+        const bankMax = missileEvading ? NPC_EVADE_BANK_MAX
+            : (hardDifficulty ? NPC_HARD_BANK_MAX : NPC_BANK_MAX);
+        npc.bank += (clamp(-weave * bankFactor, -bankMax, bankMax) - npc.bank) *
             (1 - Math.exp(-dt * 1.8));
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
@@ -4642,6 +4648,13 @@ window.__flightDebug = {
     playerMissileBays,
     missiles,
     playerMissiles,
+    missileTuning: {
+        speedKmh: MISSILE_SPEED * 3.6,
+        turnRate: MISSILE_TURN_RATE,
+        npcEvadeTurnRate: NPC_EVADE_TURN_RATE,
+        npcEvadeBankFactor: NPC_EVADE_BANK_FACTOR,
+        npcEvadeBankMax: NPC_EVADE_BANK_MAX
+    },
     firePlayerMissile,
     spawnMissile,
     updateMissiles,
