@@ -124,27 +124,16 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .bay-action:hover{border-color:rgba(100,216,255,.5);color:var(--ink)}
 .bay-action:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 .bay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
-.bay-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:78px;padding:8px 9px 7px;border:1px solid rgba(130,185,205,.18);background:linear-gradient(135deg,rgba(7,24,34,.7),rgba(2,10,16,.5));cursor:pointer;font:10px/1 "Consolas",monospace;color:#bad1da;overflow:hidden}
+.bay-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:94px;padding:9px 9px 8px;border:1px solid rgba(130,185,205,.18);background:linear-gradient(135deg,rgba(7,24,34,.7),rgba(2,10,16,.5));cursor:default;font:10px/1 "Consolas",monospace;color:#bad1da;overflow:hidden}
 .bay-option::after{content:"";position:absolute;right:8px;top:8px;width:4px;height:4px;border-top:1px solid rgba(120,210,255,.35);border-right:1px solid rgba(120,210,255,.35)}
-.bay-option input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
 .bay-option:focus-within{outline:1px solid var(--cyan);outline-offset:2px}
-.bay-option:has(input:disabled){opacity:.38;cursor:not-allowed}
-.bay-option:has(input:disabled) input{cursor:not-allowed}
 .bay-slot{position:relative;display:flex;align-items:center;justify-content:space-between;width:64px;height:29px;padding:0 5px 0 7px;border:1px solid rgba(130,185,205,.28);border-left:3px solid rgba(130,185,205,.3);background:rgba(2,11,18,.72);transition:border-color .16s ease,background .16s ease}
 .bay-slot::before{content:"";position:absolute;left:10px;right:6px;top:50%;height:1px;background:rgba(130,185,205,.12)}
 .bay-slot-index{position:relative;z-index:1;font:9px/1 "Consolas",monospace;letter-spacing:.08em;color:#5f828f}
 .bay-slot-state{position:relative;z-index:1;font:7px/1 "Consolas",monospace;letter-spacing:.1em;color:#55717c}
 .bay-slot-state::before{content:"EMPTY"}
-.bay-option input:checked ~ .bay-slot{border-color:rgba(100,216,255,.55);border-left-color:var(--cyan);background:rgba(10,42,52,.78)}
-.bay-option input:checked ~ .bay-slot .bay-slot-index{color:#bdf4ff}
-.bay-option input:checked ~ .bay-slot .bay-slot-state{color:#78e7c0}
-.bay-option input:checked ~ .bay-slot .bay-slot-state::before{content:"LOADED"}
 .bay-label{font:9px/1 "Consolas",monospace;letter-spacing:.16em;color:#6e8b96}
-.bay-model{min-height:9px;font:8px/1.1 "Consolas",monospace;letter-spacing:.12em;color:#78dff3;text-transform:uppercase}
-.bay-model:empty::before{content:"—";color:#3f5963}
-.bay-option input:checked ~ .bay-model{color:#9df4cb}
-.bay-option input:checked ~ .bay-label{color:var(--ink)}
-.bay-type{width:100%;margin-top:4px;padding:5px 0 0;border:0;border-top:1px solid rgba(130,185,205,.2);background:transparent;color:#78dff3;font:8px/1.2 "Consolas",monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;appearance:none;border-radius:0}
+.bay-type{width:100%;min-height:27px;margin-top:2px;padding:7px 16px 3px 0;border:0;border-top:1px solid rgba(130,185,205,.2);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%2378dff3'/%3E%3C/svg%3E") no-repeat right 2px center;background-color:transparent;color:#9ef1ff;font:600 11px/1.25 "Consolas",monospace;letter-spacing:.09em;text-transform:uppercase;cursor:pointer;appearance:none;border-radius:0}
 .bay-type:hover{color:var(--ink);border-top-color:rgba(100,216,255,.5)}
 .bay-type:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
 .bay-type option{background:#06141d;color:#d8eef5}
