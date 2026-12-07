@@ -44,8 +44,8 @@ speed, altitude, and health while weather and daylight change around you.
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 2,500
   km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
-  EMPTY. Settings chooses the engine and which of the four bays are installed. Hard's third
-  NPC and Extreme's fourth NPC each carry one AIM-Σ.
+  EMPTY. Settings chooses the engine and which of the four bays are installed. Only
+  Extreme's fourth NPC carries one AIM-Σ; Hard, Medium and Easy are gun-only.
 - **Missile chase camera** — firing a player missile switches to a third-person camera that
   follows the missile's velocity with a level horizon, shows the airframe, and moves control
   of the missile to the cursor/WASD/arrow keys. **Esc** or **EXIT** returns to the normal

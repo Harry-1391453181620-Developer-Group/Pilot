@@ -2677,9 +2677,9 @@ function initNpcs() {
             missileEvading: false
         };
 
-        /* Hard and Extreme each carry one NPC missile on their last fighter
-           (Hard's third, Extreme's fourth). Medium and Easy stay gun-only. */
-        if ((difficulty === 'hard' || extremeDifficulty) && i === NPC_COUNT - 1) {
+        /* Only Extreme's fourth fighter carries one NPC missile. Hard,
+           Medium and Easy stay gun-only. */
+        if (extremeDifficulty && i === NPC_COUNT - 1) {
             const visual = makeMissileMesh(0.72);
             visual.userData.flame.visible = false;
             visual.position.set(-3.2, -0.52, -1.0);
@@ -3136,8 +3136,8 @@ function updateNpcs(dt) {
             }
         }
 
-        /* Hard's third and Extreme's fourth fighter carry one missile. It
-           launches only with radar contact and a reasonable forward solution. */
+        /* Extreme's fourth fighter carries one missile. It launches only with
+           radar contact and a reasonable forward solution. */
         if (npc.missileBay && npc.missileBay.ammo > 0 && npc.missileCooldown <= 0 &&
             npc.radarPlayer && dist > 250 && dist < 3200 &&
             npc.dir.dot(_npcToPlayer) > 0.35) {
