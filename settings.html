@@ -9,6 +9,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <title>Flight Settings — Atmosphere, Difficulty &amp; Modules</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.161.0/build/three.module.js"
+  }
+}
+</script>
 <style>
 :root{
   --ink:#e8f5fb;--muted:#8aa8b5;--cyan:#64d8ff;--amber:#ffc46b;
@@ -102,7 +109,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .return:hover{background:var(--cyan);color:#041019;text-decoration:none}
 .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;gap:16px;font:10px/1.5 "Consolas",monospace;letter-spacing:.1em;color:#607d8a}
 .modules{grid-column:1/-1}
-.module-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.module-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .module-set{min-width:0;margin:0;padding:12px 14px;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.3)}
 .module-set legend{padding:0 6px;font:600 10px/1.2 "Consolas",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .module-option{display:flex;align-items:flex-start;gap:9px;margin:6px 0;padding:7px 8px;border:1px solid transparent;color:#bad1da;cursor:pointer}
@@ -134,6 +141,64 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .bay-option input:checked ~ .bay-slot .bay-slot-state::before{content:"LOADED"}
 .bay-label{font:9px/1 "Consolas",monospace;letter-spacing:.16em;color:#6e8b96}
 .bay-option input:checked ~ .bay-label{color:var(--ink)}
+.missile-lab{grid-column:1/-1}
+.missile-workbench{display:grid;grid-template-columns:224px minmax(0,1fr) 316px;gap:14px;align-items:stretch}
+.missile-catalog,.missile-stage,.missile-readout{position:relative;min-width:0;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.32)}
+.missile-catalog{padding:12px}
+.lab-kicker{font:9px/1 "Consolas",monospace;letter-spacing:.2em;color:#63838f;text-transform:uppercase;margin-bottom:8px}
+.missile-list{display:flex;flex-direction:column;gap:5px}
+.missile-item{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:11px 9px;border:1px solid rgba(130,185,205,.16);background:rgba(3,14,21,.45);color:#a9c3cd;text-align:left;cursor:pointer;font:inherit}
+.missile-item:hover{border-color:rgba(100,216,255,.5);background:rgba(100,216,255,.05)}
+.missile-item.is-selected{border-color:var(--cyan);background:linear-gradient(90deg,rgba(100,216,255,.14),rgba(3,14,21,.45));color:var(--ink)}
+.missile-item.is-selected:before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;background:var(--cyan)}
+.mi-index{font:9px/1 "Consolas",monospace;color:#5f828f;letter-spacing:.08em}
+.mi-copy{min-width:0}
+.mi-copy b{display:block;font:11px/1.1 "Consolas",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.mi-copy small{display:block;margin-top:5px;font:9px/1.35 "Consolas",monospace;color:#6d8c98;letter-spacing:.04em}
+.mi-state{font:8px/1 "Consolas",monospace;letter-spacing:.12em;color:#67818a}
+.missile-item.is-selected .mi-state{color:#86f0c8}
+.missile-item[data-missile="none"] .mi-copy b{color:#d5e5ea}
+.missile-list-empty{padding:14px 8px;border:1px dashed rgba(130,185,205,.18);font:9px/1.6 "Consolas",monospace;color:#607d8a}
+.lab-note{margin:10px 0 0;font:9px/1.55 "Consolas",monospace;color:#607d8a;letter-spacing:.03em}
+.missile-stage{min-height:330px;overflow:hidden;background:
+  radial-gradient(ellipse at 52% 45%,rgba(42,111,139,.26),transparent 62%),
+  linear-gradient(180deg,rgba(9,28,40,.9),rgba(2,10,16,.95))}
+.missile-stage:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:
+  linear-gradient(rgba(100,216,255,.055) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(100,216,255,.055) 1px,transparent 1px);
+  background-size:28px 28px;mask-image:radial-gradient(ellipse at center,#000,transparent 82%)}
+#missile-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;z-index:1}
+#missile-canvas:active{cursor:grabbing}
+.stage-hud{position:absolute;inset:12px 14px auto;display:flex;justify-content:space-between;z-index:2;pointer-events:none;font:8px/1.4 "Consolas",monospace;letter-spacing:.16em;color:#5f8795}
+.stage-hud b{color:#8fe7ff;font-weight:400}
+.stage-reticle{position:absolute;left:50%;top:52%;width:58px;height:58px;margin:-29px 0 0 -29px;border:1px solid rgba(100,216,255,.22);border-radius:50%;z-index:1;pointer-events:none}
+.stage-reticle:before,.stage-reticle:after{content:"";position:absolute;background:rgba(100,216,255,.22)}
+.stage-reticle:before{left:50%;top:-14px;width:1px;height:12px}
+.stage-reticle:after{top:50%;left:-14px;height:1px;width:12px}
+.stage-empty{position:absolute;inset:0;display:grid;place-content:center;gap:8px;text-align:center;z-index:2;pointer-events:none}
+.stage-empty[hidden]{display:none}
+.stage-empty b{font:11px/1 "Consolas",monospace;letter-spacing:.18em;color:#9ab5bf}
+.stage-empty span{font:9px/1.5 "Consolas",monospace;color:#5d7c88}
+.stage-help{position:absolute;left:14px;bottom:12px;z-index:2;font:8px/1 "Consolas",monospace;letter-spacing:.12em;color:#54727e;pointer-events:none}
+.stage-axis{position:absolute;right:14px;bottom:12px;z-index:2;font:8px/1 "Consolas",monospace;letter-spacing:.12em;color:#4d6b77;pointer-events:none}
+.missile-readout{padding:14px;display:flex;flex-direction:column}
+.readout-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.readout-head span{font:8px/1 "Consolas",monospace;letter-spacing:.16em;color:#63838f}
+#missile-name{font:28px/1 "Bodoni 72","Didot",Georgia,serif;font-weight:400;color:var(--ink);letter-spacing:-.02em}
+#missile-name em{color:var(--cyan);font-style:italic}
+#missile-role{margin:8px 0 12px;font:10px/1.5 "Consolas",monospace;color:#8aa8b5;min-height:30px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;border-top:1px solid rgba(130,185,205,.14)}
+.stat{min-width:0;padding:8px 0 7px;border-bottom:1px solid rgba(130,185,205,.12)}
+.stat:nth-child(odd){padding-right:9px;border-right:1px solid rgba(130,185,205,.12)}
+.stat:nth-child(even){padding-left:9px}
+.stat dt{font:8px/1 "Consolas",monospace;letter-spacing:.12em;color:#5e7e8b;text-transform:uppercase}
+.stat dd{margin:5px 0 0;font:10px/1.3 "Consolas",monospace;color:#c7dce4;letter-spacing:.02em}
+.stat dd small{display:block;margin-top:2px;font:8px/1.2 "Consolas",monospace;color:#63838f}
+.readout-cost{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(100,216,255,.18);font:9px/1.55 "Consolas",monospace;color:#89aab6}
+.readout-cost b{color:var(--amber);font-weight:400}
+.missile-lab .card-foot{border-top:1px solid rgba(130,185,205,.14);margin-top:14px}
+@media(max-width:820px){.module-controls{grid-template-columns:1fr}.missile-workbench{grid-template-columns:1fr}.missile-stage{min-height:320px}.missile-catalog{padding:12px}.missile-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}}
+@media(max-width:520px){.missile-list{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}.shell{width:min(100% - 20px,620px)}}
 @media(max-width:820px){.grid{grid-template-columns:1fr}.shell{width:min(100% - 28px,620px);padding-top:22px}.intro{padding:26px 0 18px}h1{font-size:clamp(38px,12vw,60px)}.module-controls{grid-template-columns:1fr}.modules{grid-column:auto}}
 @media(max-width:420px){.threat-body{grid-template-columns:1fr;gap:3px}.shell{width:min(100% - 20px,620px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -236,15 +301,6 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
           </label>
         </fieldset>
 
-        <fieldset class="module-set">
-          <legend>Missile type</legend>
-          <label class="module-option missile-option">
-            <input type="checkbox" id="missile-installed">
-            <span><b>AIM-Σ</b><small>Only type · 750 dmg · 1,250 km/h</small></span>
-          </label>
-          <p class="module-note">Four single-round bays reload independently every 5 game minutes. Keys 1–4 launch.</p>
-        </fieldset>
-
         <fieldset class="module-set bay-set">
           <legend>Bay loadout</legend>
           <div class="bay-tools">
@@ -273,11 +329,71 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="bay-label">BAY 4</span>
             </label>
           </div>
-          <p class="module-note">Bays are disabled until AIM-Σ is installed.</p>
+          <p class="module-note">Four single-round bays reload independently every 5 game minutes. Keys 1–4 launch. Bay state is independent of the selected missile; choosing a type does not auto-load it.</p>
         </fieldset>
       </div>
 
-      <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>5 MIN/BAY</span></div>
+          <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>5 MIN/BAY</span></div>
+    </section>
+
+    <section class="card missile-lab" aria-labelledby="missile-lab-title">
+      <div class="card-head">
+        <div>
+          <span class="card-tag">Ordnance</span>
+          <h2 id="missile-lab-title">Missile catalog</h2>
+        </div>
+        <span class="head-index">01 / 01</span>
+      </div>
+      <div class="missile-workbench">
+        <div class="missile-catalog">
+          <div class="lab-kicker">Type select · bay payload</div>
+          <div class="missile-list" role="listbox" aria-label="Missile type">
+            <button type="button" class="missile-item is-selected" data-missile="none" role="option" aria-selected="true">
+              <span class="mi-index">00</span>
+              <span class="mi-copy"><b>Guns only</b><small>No bay payload</small></span>
+              <span class="mi-state" id="state-none">ACTIVE</span>
+            </button>
+            <button type="button" class="missile-item" data-missile="aim-x" role="option" aria-selected="false">
+              <span class="mi-index">01</span>
+              <span class="mi-copy"><b>AIM-Σ</b><small>Active radar · 750 dmg</small></span>
+              <span class="mi-state" id="state-aim-x">READY</span>
+            </button>
+          </div>
+          <p class="lab-note">The bay payload is independent of the airframe. Selecting a missile does not auto-load it; choose slots below.</p>
+          <div class="card-foot"><span>CATALOG · 1 MISSILE</span><span id="catalog-state">NO ORDNANCE</span></div>
+        </div>
+
+        <div class="missile-stage" id="missile-stage">
+          <canvas id="missile-canvas" aria-label="Interactive 3D preview of the selected missile"></canvas>
+          <div class="stage-hud"><span id="stage-title">GUNS / PREVIEW</span><span id="stage-index">00</span></div>
+          <div class="stage-reticle" aria-hidden="true"></div>
+          <div class="stage-empty" id="stage-empty"><b>NO MISSILE SELECTED</b><span>Choose a missile to inspect its airframe</span></div>
+          <div class="stage-help">DRAG TO ORBIT</div>
+          <div class="stage-axis">X / Y / Z · 1:1</div>
+        </div>
+
+        <div class="missile-readout">
+          <div class="readout-head"><span>SELECTED AIRFRAME</span><span id="readout-code">ARM-01</span></div>
+          <div id="missile-name">No ordnance</div>
+          <p id="missile-role">Bay payload empty. The aircraft keeps its two internal machine guns.</p>
+          <dl class="stat-grid" id="missile-stats">
+            <div class="stat"><dt>Flight time</dt><dd>—</dd></div>
+            <div class="stat"><dt>Damage</dt><dd>—</dd></div>
+            <div class="stat"><dt>Boost speed</dt><dd>—</dd></div>
+            <div class="stat"><dt>Turn rate</dt><dd>—</dd></div>
+            <div class="stat"><dt>45° turn</dt><dd>—</dd></div>
+            <div class="stat"><dt>Turn cost</dt><dd>—</dd></div>
+            <div class="stat"><dt>Turn budget</dt><dd>—</dd></div>
+            <div class="stat"><dt>Reload</dt><dd>—</dd></div>
+            <div class="stat"><dt>Hit radius</dt><dd>—</dd></div>
+            <div class="stat"><dt>Bay load</dt><dd>—</dd></div>
+            <div class="stat"><dt>Guidance</dt><dd>—</dd></div>
+            <div class="stat"><dt>Motor</dt><dd>—</dd></div>
+          </dl>
+          <p class="readout-cost" id="missile-cost">Select a missile to see its full flight envelope.</p>
+        </div>
+      </div>
+      <div class="card-foot"><span>PREVIEW · <span id="preview-status">NO ORDNANCE</span></span><span>THREE.JS / LIVE MODEL</span></div>
     </section>
   </main>
 
@@ -286,9 +402,12 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
     <a class="return" href="index.html">Return to flight <span aria-hidden="true">→</span></a>
   </div>
 
-  <footer class="foot"><span>LOCAL SETTING · NO NETWORK REQUIRED</span><span>ENDLESS FLIGHT / SYSTEMS</span></footer>
+  <footer class="foot"><span>LOCAL SETTING · THREE.JS LIVE MODEL</span><span>ENDLESS FLIGHT / SYSTEMS</span></footer>
 </div>
-<script>
+<script type="module">
+import * as THREE from 'three';
+import { MISSILE_CATALOG, missileMetrics } from './missile-data.js';
+
 const CLOUD_KEY='pilot.cloudAmount';
 const DIFFICULTY_KEY='pilot.difficulty';
 const range=document.getElementById('cloud-amount');
@@ -359,11 +478,23 @@ difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficul
 /* Aircraft modules */
 const LOADOUT_KEY='pilot.loadout';
 const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
-const missileInstalled=document.getElementById('missile-installed');
 const bayInputs=[...document.querySelectorAll('[data-bay]')];
+const missileButtons=[...document.querySelectorAll('[data-missile]')];
 const equipAll=document.getElementById('equip-all');
 const clearAll=document.getElementById('clear-all');
 const loadoutValue=document.getElementById('loadout-value');
+const catalogState=document.getElementById('catalog-state');
+const previewStatus=document.getElementById('preview-status');
+const stageEmpty=document.getElementById('stage-empty');
+const stageIndex=document.getElementById('stage-index');
+const stageTitle=document.getElementById('stage-title');
+const missileName=document.getElementById('missile-name');
+const missileRole=document.getElementById('missile-role');
+const missileStats=document.getElementById('missile-stats');
+const missileCost=document.getElementById('missile-cost');
+const readoutCode=document.getElementById('readout-code');
+const stateNone=document.getElementById('state-none');
+const stateAimX=document.getElementById('state-aim-x');
 
 function normaliseLoadout(raw){
   const source=raw&&typeof raw==='object'?raw:{};
@@ -379,25 +510,93 @@ function normaliseLoadout(raw){
 let loadout=normaliseLoadout(null);
 try{loadout=normaliseLoadout(JSON.parse(localStorage.getItem(LOADOUT_KEY)||'null'));}catch(_){}
 
+function formatMinutes(minutes){
+  const whole=Math.max(0,minutes);
+  const m=Math.floor(whole);
+  const s=Math.round((whole-m)*60);
+  return m+':'+String(s%60).padStart(2,'0');
+}
+function formatSeconds(seconds){
+  return (Math.round(seconds*100)/100).toFixed(seconds<10?2:1);
+}
 function updateBayAvailability(){
-  bayInputs.forEach(input=>{input.disabled=!missileInstalled.checked;});
+  const hasMissile=!!loadout.missileType;
+  bayInputs.forEach(input=>{input.disabled=!hasMissile;});
+  equipAll.disabled=!hasMissile;
+  clearAll.disabled=!hasMissile;
+}
+function renderMissileReadout(){
+  const spec=loadout.missileType?MISSILE_CATALOG[loadout.missileType]:null;
+  missileButtons.forEach(button=>{
+    const selected=button.dataset.missile===(loadout.missileType||'none');
+    button.classList.toggle('is-selected',selected);
+    button.setAttribute('aria-selected',String(selected));
+  });
+  if(!spec){
+    missileName.textContent='No ordnance';
+    missileRole.textContent='Bay payload empty. The aircraft keeps its two internal machine guns.';
+    readoutCode.textContent='—';
+    missileStats.innerHTML=Array.from({length:16},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
+    missileCost.textContent='Select a missile to see its full flight envelope.';
+    catalogState.textContent='NO ORDNANCE';
+    previewStatus.textContent='NO ORDNANCE';
+    stageIndex.textContent='00';
+    stageTitle.textContent='GUNS / PREVIEW';
+    stageEmpty.hidden=false;
+    stateNone.textContent='ACTIVE';
+    stateAimX.textContent='READY';
+    setPreviewMissile(null);
+    return;
+  }
+  const m=missileMetrics(spec);
+  missileName.innerHTML='AIM-<em>Σ</em>';
+  missileRole.textContent=spec.longName+' · '+spec.role;
+  readoutCode.textContent='M-01 / AIM-X';
+  const stats=[
+    ['Flight time','<dd>'+formatMinutes(spec.flightGameMinutes)+' game<small>'+formatSeconds(m.flightRealSeconds)+' s real</small></dd>'],
+    ['Damage','<dd>'+spec.damage+'<small>single warhead</small></dd>'],
+    ['Boost speed','<dd>'+spec.speedKmh.toLocaleString('en-US')+' km/h<small>'+Math.round(m.speedMps)+' m/s</small></dd>'],
+    ['Boost accel','<dd>'+spec.accelKmhPerS.toLocaleString('en-US')+' km/h/s<small>'+m.accelMps2.toFixed(1)+' m/s²</small></dd>'],
+    ['Glide decel','<dd>'+spec.decelKmhPerS.toLocaleString('en-US')+' km/h/s<small>25 km/h/s when vertical &gt; 25 km/h</small></dd>'],
+    ['Turn rate','<dd>'+spec.turnRate.toFixed(2)+' rad/s<small>'+m.turnRateDegrees.toFixed(1)+'°/s</small></dd>'],
+    ['45° turn','<dd>'+m.turn45Seconds.toFixed(2)+' s<small>at full rate</small></dd>'],
+    ['Turn radius','<dd>'+Math.round(m.turnRadius)+' m<small>at full rate</small></dd>'],
+    ['Lateral load','<dd>'+m.lateralG.toFixed(1)+' g<small>guidance limit</small></dd>'],
+    ['Turn cost','<dd>'+formatMinutes(spec.turnCostGameMinutesPer45)+' game<small>per 45° cumulative</small></dd>'],
+    ['Turn budget','<dd>'+Math.round(m.turnBudgetDegrees)+'°<small>'+m.turn45Count+' × 45° before motor dry</small></dd>'],
+    ['Reload','<dd>'+formatMinutes(spec.reloadGameMinutes)+' game<small>'+formatSeconds(m.reloadRealSeconds)+' s real</small></dd>'],
+    ['Hit radius','<dd>'+spec.hitRadius+' m<small>proximity fuse</small></dd>'],
+    ['Bay load','<dd>'+spec.roundsPerBay+' round<small>per bay</small></dd>'],
+    ['Guidance','<dd>'+spec.guidance+'<small>launch and leave</small></dd>'],
+    ['Motor','<dd>'+spec.motor+'<small>15:00 burn budget</small></dd>']
+  ];
+  missileStats.innerHTML=stats.map(([term,value])=>'<div class="stat"><dt>'+term+'</dt>'+value+'</div>').join('');
+  missileCost.innerHTML='Guidance is a budget: every cumulative <b>45°</b> of steering removes <b>'+formatMinutes(spec.turnCostGameMinutesPer45)+'</b> from the <b>'+formatMinutes(spec.flightGameMinutes)+'</b> motor. At full turn rate the motor drains at roughly <b>2×</b> the level-flight rate. After motor dry, speed bleeds at <b>'+spec.decelKmhPerS+' km/h/s</b>, or <b>'+Math.round(spec.decelKmhPerS*spec.verticalDecelFactor)+' km/h/s</b> once vertical speed exceeds 25 km/h.';
+  catalogState.textContent='AIM-Σ SELECTED';
+  previewStatus.textContent='AIM-Σ / LIVE MODEL';
+  stageIndex.textContent='01';
+  stageTitle.textContent='AIM-Σ / PREVIEW';
+  stageEmpty.hidden=true;
+  stateNone.textContent='STANDBY';
+  stateAimX.textContent='SELECTED';
+  setPreviewMissile(loadout.missileType);
 }
 function renderLoadout(){
   engineInputs.forEach(input=>{input.checked=input.value===loadout.engine;});
-  missileInstalled.checked=loadout.missileType==='aim-x';
   bayInputs.forEach((input,index)=>{input.checked=!!loadout.bays[index];});
   updateBayAvailability();
   const count=loadout.bays.filter(Boolean).length;
-  loadoutValue.textContent=loadout.missileType==='aim-x'
+  loadoutValue.textContent=loadout.missileType
     ?count+' BAY'+(count===1?'':'S')+' · AIM-Σ'
     :'GUNS ONLY';
+  renderMissileReadout();
 }
 function saveLoadout(){
   loadout={
     version:1,
     engine:engineInputs.find(input=>input.checked)?.value||'low',
-    missileType:missileInstalled.checked?'aim-x':null,
-    bays:bayInputs.map(input=>missileInstalled.checked&&input.checked)
+    missileType:loadout.missileType,
+    bays:bayInputs.map(input=>!!loadout.missileType&&input.checked)
   };
   try{
     localStorage.setItem(LOADOUT_KEY,JSON.stringify(loadout));
@@ -405,17 +604,153 @@ function saveLoadout(){
   }catch(_){setStatus('STORAGE UNAVAILABLE');}
   renderLoadout();
 }
-
+function selectMissile(id){
+  loadout.missileType=MISSILE_CATALOG[id]?id:null;
+  if(!loadout.missileType)bayInputs.forEach(input=>{input.checked=false;});
+  saveLoadout();
+  if(loadout.missileType)setStatus('SELECTED · AIM-Σ');
+}
 function setAllBays(value){
-  if(!missileInstalled.checked)return;
+  if(!loadout.missileType)return;
   bayInputs.forEach(input=>{input.checked=value;});
   saveLoadout();
 }
 engineInputs.forEach(input=>input.addEventListener('change',saveLoadout));
-missileInstalled.addEventListener('change',saveLoadout);
+bayInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+missileButtons.forEach(button=>button.addEventListener('click',()=>selectMissile(button.dataset.missile)));
 equipAll.addEventListener('click',()=>setAllBays(true));
 clearAll.addEventListener('click',()=>setAllBays(false));
-bayInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+
+/* Three.js missile preview */
+const previewCanvas=document.getElementById('missile-canvas');
+const previewStage=document.getElementById('missile-stage');
+let previewRenderer=null,previewScene=null,previewCamera=null,previewModel=null;
+let previewMissile=null,previewDragging=false,previewYaw=.55,previewPitch=-.12,previewSpin=0,previewLastX=0,previewLastY=0;
+
+function buildMissileModel(){
+  const group=new THREE.Group();
+  const bodyMat=new THREE.MeshStandardMaterial({color:0xdde6e8,metalness:.5,roughness:.36});
+  const darkMat=new THREE.MeshStandardMaterial({color:0x0b222e,metalness:.82,roughness:.2});
+  const accentMat=new THREE.MeshStandardMaterial({color:0x64d8ff,metalness:.45,roughness:.2,emissive:0x0b3c4d,emissiveIntensity:.8});
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.5,24),bodyMat);
+  body.rotation.x=Math.PI/2;
+  group.add(body);
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(.16,.62,24),darkMat);
+  nose.rotation.x=-Math.PI/2;
+  nose.position.z=-1.56;
+  group.add(nose);
+  const seeker=new THREE.Mesh(new THREE.CylinderGeometry(.145,.16,.16,24),accentMat);
+  seeker.rotation.x=Math.PI/2;
+  seeker.position.z=-1.32;
+  group.add(seeker);
+  const nozzle=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.22,24),darkMat);
+  nozzle.rotation.x=Math.PI/2;
+  nozzle.position.z=1.34;
+  group.add(nozzle);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.163,.012,8,32),accentMat);
+  ring.position.z=.18;
+  group.add(ring);
+  const rearRing=new THREE.Mesh(new THREE.TorusGeometry(.16,.009,8,32),darkMat);
+  rearRing.position.z=.85;
+  group.add(rearRing);
+  const finGeo=new THREE.BoxGeometry(.78,.025,.30);
+  const canardGeo=new THREE.BoxGeometry(.50,.022,.22);
+  for(let i=0;i<4;i++){
+    const tail=new THREE.Group();
+    const blade=new THREE.Mesh(finGeo,bodyMat);
+    blade.position.x=.38;
+    tail.add(blade);
+    tail.rotation.z=i*Math.PI/2;
+    tail.position.z=1.03;
+    group.add(tail);
+    const canard=new THREE.Group();
+    const cBlade=new THREE.Mesh(canardGeo,darkMat);
+    cBlade.position.x=.25;
+    canard.add(cBlade);
+    canard.rotation.z=i*Math.PI/2;
+    canard.position.z=-.62;
+    group.add(canard);
+  }
+  group.scale.setScalar(.92);
+  group.rotation.x=previewPitch;
+  group.rotation.y=previewYaw;
+  return group;
+}
+function initMissilePreview(){
+  if(!previewCanvas||!previewStage)return;
+  try{
+    previewRenderer=new THREE.WebGLRenderer({canvas:previewCanvas,antialias:true,alpha:true});
+  }catch(_){
+    stageEmpty.hidden=false;
+    stageEmpty.innerHTML='<b>WEBGL UNAVAILABLE</b><span>The catalog remains fully editable</span>';
+    return;
+  }
+  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  previewRenderer.setClearColor(0x000000,0);
+  previewRenderer.outputColorSpace=THREE.SRGBColorSpace;
+  previewScene=new THREE.Scene();
+  previewCamera=new THREE.PerspectiveCamera(32,1,.1,30);
+  previewCamera.position.set(4.2,2.4,-6.4);
+  previewCamera.lookAt(0,0,0);
+  const hemi=new THREE.HemisphereLight(0xbceeff,0x06131b,2.2);
+  previewScene.add(hemi);
+  const key=new THREE.DirectionalLight(0xffffff,3.4);
+  key.position.set(3,5,-4);
+  previewScene.add(key);
+  const rim=new THREE.PointLight(0x64d8ff,22,9,2);
+  rim.position.set(-3,1,2);
+  previewScene.add(rim);
+  previewModel=buildMissileModel();
+  previewScene.add(previewModel);
+
+  function resize(){
+    const rect=previewStage.getBoundingClientRect();
+    const w=Math.max(1,Math.floor(rect.width));
+    const h=Math.max(1,Math.floor(rect.height));
+    previewRenderer.setSize(w,h,false);
+    previewCamera.aspect=w/h;
+    previewCamera.updateProjectionMatrix();
+  }
+  if('ResizeObserver' in window)new ResizeObserver(resize).observe(previewStage);
+  else window.addEventListener('resize',resize);
+  resize();
+
+  previewCanvas.addEventListener('pointerdown',event=>{
+    previewDragging=true;
+    previewLastX=event.clientX;previewLastY=event.clientY;
+    previewCanvas.setPointerCapture?.(event.pointerId);
+  });
+  previewCanvas.addEventListener('pointermove',event=>{
+    if(!previewDragging)return;
+    previewYaw+=(event.clientX-previewLastX)*.008;
+    previewPitch=Math.max(-.65,Math.min(.65,previewPitch+(event.clientY-previewLastY)*.006));
+    previewLastX=event.clientX;previewLastY=event.clientY;
+  });
+  const endDrag=()=>{previewDragging=false;};
+  previewCanvas.addEventListener('pointerup',endDrag);
+  previewCanvas.addEventListener('pointercancel',endDrag);
+  previewCanvas.addEventListener('pointerleave',()=>{previewDragging=false;});
+
+  let previous=performance.now();
+  function animate(now){
+    requestAnimationFrame(animate);
+    const dt=Math.min(.05,(now-previous)/1000||.016);
+    previous=now;
+    if(!previewModel)return;
+    if(!previewDragging)previewSpin+=dt*.32;
+    previewModel.rotation.y=previewYaw+previewSpin;
+    previewModel.rotation.x=previewPitch;
+    previewModel.visible=!!previewMissile;
+    previewRenderer.render(previewScene,previewCamera);
+  }
+  requestAnimationFrame(animate);
+}
+function setPreviewMissile(id){
+  previewMissile=id;
+  if(previewModel)previewModel.visible=!!id;
+}
+
+initMissilePreview();
 renderLoadout();
 </script>
 </body>

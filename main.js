@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MISSILE_CATALOG, DEFAULT_MISSILE_ID } from './missile-data.js';
 
 /* ============================================================
    0. Helpers, constants and DOM
@@ -143,13 +144,19 @@ const GUN_CONVERGENCE = 700;
 
 /* Modular ordnance: four single-missile bays, one missile type for now. */
 const MISSILE_BAY_COUNT = 4;
-const MISSILE_TYPE_ID = 'aim-x';
-const MISSILE_SPEED = 1250 * KMH;
-const MISSILE_DAMAGE = 750;
-const MISSILE_HIT_RADIUS = 6;
-const MISSILE_TURN_RATE = 1.95;
-const MISSILE_BOOST_SECONDS = 15 / GAME_MINUTES_PER_SECOND;
-const MISSILE_RELOAD_SECONDS = 5 / GAME_MINUTES_PER_SECOND;
+const MISSILE_TYPE_ID = DEFAULT_MISSILE_ID;
+const AIM_X_SPEC = MISSILE_CATALOG[MISSILE_TYPE_ID];
+const MISSILE_SPEED = AIM_X_SPEC.speedKmh * KMH;
+const MISSILE_ACCEL = AIM_X_SPEC.accelKmhPerS * KMH;
+const MISSILE_DECEL = AIM_X_SPEC.decelKmhPerS * KMH;
+const MISSILE_VERTICAL_DECEL_FACTOR = AIM_X_SPEC.verticalDecelFactor;
+const MISSILE_DAMAGE = AIM_X_SPEC.damage;
+const MISSILE_HIT_RADIUS = AIM_X_SPEC.hitRadius;
+const MISSILE_TURN_RATE = AIM_X_SPEC.turnRate;
+const MISSILE_BOOST_SECONDS = AIM_X_SPEC.flightGameMinutes / GAME_MINUTES_PER_SECOND;
+const MISSILE_RELOAD_SECONDS = AIM_X_SPEC.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
+const MISSILE_TURN_COST_SECONDS_PER_45 =
+    AIM_X_SPEC.turnCostGameMinutesPer45 / GAME_MINUTES_PER_SECOND;
 const PLAYER_BAY_LOCALS = [
     { x: -4.15, y: -0.58, z: -0.80 },
     { x: -2.10, y: -0.58, z: -0.95 },
@@ -200,10 +207,10 @@ const NPC_HARD_WEAVE_REENGAGE = extremeDifficulty ? 0.14 : (difficulty === 'hard
 const NPC_HARD_SPEED_RESPONSE = extremeDifficulty ? 2.00 : (difficulty === 'hard' ? 1.70 : 1.05);
 const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : (difficulty === 'hard' ? 1.22 : 0.85);
 const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : (difficulty === 'hard' ? 0.96 : 0.72);
-const NPC_EVADE_BANK_FACTOR = 1.62;
-const NPC_EVADE_BANK_MAX = 1.16;
-const NPC_EVADE_SPEED_RESPONSE = 2.55;
-const NPC_EVADE_TURN_RATE = 4.0;
+const NPC_EVADE_BANK_FACTOR = 1.75;
+const NPC_EVADE_BANK_MAX = 1.25;
+const NPC_EVADE_SPEED_RESPONSE = 2.80;
+const NPC_EVADE_TURN_RATE = 4.20;
 const NPC_BULLET_COUNT = 240;
 const PLAYER_BULLET_COUNT = 480;
 const MAX_PARTICLES = 700;
@@ -2995,14 +3002,15 @@ function updateNpcs(dt) {
            teleporting. */
         if (missileEvading) {
             const evadeSwing = Math.sin(elapsed * 3.4 + npc.index * 1.7);
-            const evadeSwingY = Math.sin(elapsed * 2.7 + npc.index * 0.9);
+            const evadeVertical = Math.sin(elapsed * 2.3 + npc.index * 1.9);
+            const evadeSurge = .5 + .5 * Math.sin(elapsed * 1.85 + npc.index * 2.2);
             _npcDesired.copy(_forward)
-                .addScaledVector(_npcScreenRight, evadeSwing * 1.45)
-                .addScaledVector(WORLD_UP, evadeSwingY * 0.55)
-                .addScaledVector(_npcAway, 0.35);
-            targetSpeed = NPC_MAX_SPEED;
+                .addScaledVector(_npcScreenRight, evadeSwing * 1.60)
+                .addScaledVector(WORLD_UP, evadeVertical * 1.15)
+                .addScaledVector(_npcAway, 0.25);
+            targetSpeed = NPC_MAX_SPEED * (0.64 + 0.36 * evadeSurge);
             turnRate = Math.max(turnRate, NPC_EVADE_TURN_RATE);
-            weave = evadeSwing * 1.45;
+            weave = evadeSwing * 1.60;
         }
 
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
@@ -3784,8 +3792,11 @@ function spawnMissile(owner, origin, direction, target) {
         pos: origin.clone(),
         prev: origin.clone(),
         dir: direction.clone().normalize(),
-        vel: direction.clone().normalize().multiplyScalar(MISSILE_SPEED),
+        speed: 0,
+        vel: new THREE.Vector3(),
         boostTime: MISSILE_BOOST_SECONDS,
+        turnAccum: 0,
+        turnGameMinutesSpent: 0,
         age: 0,
         trailTimer: 0,
         model,
@@ -3857,17 +3868,29 @@ function updateMissiles(dt) {
                         _missileAxis.normalize();
                         _missileQuat.setFromAxisAngle(_missileAxis, step);
                         m.dir.applyQuaternion(_missileQuat).normalize();
+                        m.turnAccum += step;
+                        const turnGameMinutes = (step / (Math.PI / 4))
+                            * AIM_X_SPEC.turnCostGameMinutesPer45;
+                        m.turnGameMinutesSpent += turnGameMinutes;
+                        m.boostTime = Math.max(0, m.boostTime - turnGameMinutes / GAME_MINUTES_PER_SECOND);
                     }
                 }
-                m.vel.copy(m.dir).multiplyScalar(MISSILE_SPEED);
+                m.speed = Math.min(MISSILE_SPEED, m.speed + MISSILE_ACCEL * dt);
+                m.vel.copy(m.dir).multiplyScalar(m.speed);
                 m.boostTime -= dt;
             } else {
                 /* Lock was lost (target died or the player went down). */
                 m.target = null;
                 m.boostTime = 0;
-                m.vel.copy(m.dir).multiplyScalar(MISSILE_SPEED);
+                m.vel.copy(m.dir).multiplyScalar(m.speed);
             }
         } else {
+            const verticalKmh = Math.max(Math.abs(m.vel.y), Math.abs(m.dir.y) * m.speed) * 3.6;
+            const decel = verticalKmh > 25
+                ? MISSILE_DECEL * MISSILE_VERTICAL_DECEL_FACTOR
+                : MISSILE_DECEL;
+            m.speed = Math.max(0, m.speed - decel * dt);
+            m.vel.copy(m.dir).multiplyScalar(m.speed);
             m.vel.y -= G * dt;
         }
 

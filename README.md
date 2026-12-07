@@ -43,11 +43,16 @@ speed, altitude, and health while weather and daylight change around you.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 1,250
-  km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
-  EMPTY. Settings chooses the engine and which of the four bays are installed. NPCs are
-  gun-only at every difficulty; AIM-Σ is a player-only module.
+  km/h boost, 800 km/h/s acceleration, 12.5 s base motor, 4.17 s reload). Guidance is a
+  budget: every cumulative 45° of steering removes 1 game minute of motor time, so hard turns
+  shorten the chase. After motor dry the missile bleeds 250 km/h/s, or 25 km/h/s while its
+  vertical speed is over 25 km/h. Keys 1–4 launch a loaded bay; empty bays report EMPTY.
+  Settings chooses the engine, the missile catalog entry, and which of the four bays are
+  installed; the catalog shows the selected AIM-Σ as a live Three.js model with flight,
+  damage, speed, acceleration, turn, 45°-turn and budget data. NPCs are gun-only at every
+  difficulty; AIM-Σ is a player-only module.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
-  liveries, 250 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
+  liveries, 1,000 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
   break, orbit, and re-engage instead of simply chasing or fleeing. After the playability pass
   their agility was raised again: turn rates .70–1.15, bank up to .45 rad and speed response
@@ -58,9 +63,10 @@ speed, altitude, and health while weather and daylight change around you.
   Inside 750 m a chased NPC uses a wide 3-D jink of roughly 45–70° (about 57° lateral plus
   10–14° vertical); beyond 750 m it is free to manoeuvre normally instead of being pinned to
   the player's heading. A soft distance floor prevents close head-on overruns. When a player
-  missile locks an NPC, its evasion exceeds the Extreme profile: 4.0 rad/s turn, 1.62 bank
-  factor (1.16 rad cap), and stronger 3-D swing. AIM-Σ itself is now 1,250 km/h with a
-  1.95 rad/s turn rate (half speed and 25% less agile than before).
+  missile locks an NPC, its evasion exceeds the Extreme profile: 4.2 rad/s turn, 1.75 bank
+  factor (1.25 rad cap), a 3-D lateral/vertical jink, and a variable 64–100% of its speed
+  ceiling instead of holding one speed. AIM-Σ itself is 1,250 km/h with a 1.95 rad/s turn
+  rate (half speed and 25% less agile than before).
 - **Health regeneration** — player and living NPCs recover health in discrete game-minute
   ticks: +5 HP each. (Extreme NPCs also use the player's +5 rate; Easy, Medium and Hard NPCs
   use +1.) Extreme raises the player's full HP to 1200.
@@ -134,7 +140,6 @@ the ES modules and import map load correctly.
 | 5 / 6 | Reserved for future modules |
 | 7 / 8 / 9 | Weather: clear / rain / fog |
 | 0 | Auto weather cycle |
-| Esc | Exit missile chase camera |
 | R | Restart after mission failure |
 
 The cursor stays visible; there is no click-to-capture or pointer-lock step.
@@ -158,9 +163,10 @@ The lower-left radar is player-centered and heading-up. The four rings are 1 km 
 ```text
 Pilot/
 ├─ index.html          HUD, overlays, import map, settings button
-├─ settings.html       cloud, threat, engine and missile-bay settings page
+├─ settings.html       cloud, threat, engine, missile catalog and bay settings page
 ├─ style.css           HUD, settings button, touch controls, responsive layout
 ├─ main.js             scene, flight model, weather, clouds, AI, combat, missiles, radar
+├─ missile-data.js     shared missile catalog and envelope metrics
 ├─ static-server.js    zero-dependency local server
 ├─ README.md
 └─ LICENSE
@@ -187,8 +193,12 @@ The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
 The engine changes top speed, boost ceiling and acceleration at the next flight load; bays are
 independent 4.17 s reloads, and the missile HUD shows each bay's state. Settings presents the
 four bays as mount slots; mounting AIM-Σ leaves them empty until a slot (or Equip all) is
-selected. An absent or malformed object falls back to Low, no missile, four empty bays. The setting never changes radar range, weather, HP or the normal flight
-camera.
+selected. The **Missile Catalog** is independent of bay loadout: it lists selectable ordnance
+and previews the chosen missile as a live Three.js model. Selecting AIM-Σ shows flight time,
+damage, boost speed, turn rate, 45° turn time/radius, lateral load, turn-time cost, turn
+budget, reload, hit radius, bay load, guidance and motor. An absent or malformed object falls
+back to Low, no missile, four empty bays. The setting never changes radar range, weather, HP
+or the normal flight camera.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
@@ -215,7 +225,8 @@ camera.
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.
 - The settings page is a separate document; all values are stored locally and applied on the
-  next flight load. There is no network or backend path.
+  next flight load. There is no backend or account path; the Three.js live preview and the game
+load their modules through the CDN import map.
 - The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.
 - The static server binds to `127.0.0.1`; it is intended for local development and play.
 - To use the game offline, download Three.js 0.161.0 and update the import map to your local
