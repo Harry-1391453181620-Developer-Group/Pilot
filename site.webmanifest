@@ -1,0 +1,13 @@
+{
+  "name": "Pilot — Flight Simulator",
+  "short_name": "Pilot",
+  "description": "Endless-flight combat simulator with volumetric weather and modular aircraft.",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "theme_color": "#061923",
+  "background_color": "#061923",
+  "display": "standalone"
+}

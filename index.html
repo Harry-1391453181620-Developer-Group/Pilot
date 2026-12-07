@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pilot</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <meta name="theme-color" content="#061923" />
     <link rel="stylesheet" href="style.css" />
     <script type="importmap">
         {
@@ -48,12 +53,6 @@
 
 <div id="missile-alert" role="status" aria-live="polite" hidden>MISSILE INBOUND</div>
 
-<div id="missile-view-banner" aria-live="polite">
-    <div class="mv-kicker">AIM-Σ / MISSILE CAM</div>
-    <div class="mv-line"><strong id="missile-view-target">NO LOCK</strong><span id="missile-view-time">BOOST 12.5 S</span></div>
-    <div class="mv-actions"><span>W A S D / ARROWS steer</span><button id="missile-exit" type="button">EXIT <kbd>ESC</kbd></button></div>
-</div>
-
 <div id="steer-prompt" aria-hidden="true">
     <b>MOVE CURSOR</b> to choose direction &nbsp;·&nbsp; <b>CENTER</b> = level
 </div>
@@ -71,7 +70,7 @@
 
 <a id="settings-button" href="settings.html" aria-label="Open flight settings" title="Flight settings">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm9.1 3.8c0-.6-.1-1.1-.2-1.6l2-1.5-2-3.5-2.4 1a8 8 0 0 0-2.7-1.6L15.4 2h-4l-.4 2.8A8 8 0 0 0 8.3 6.4l-2.4-1-2 3.5 2 1.5a8.2 8.2 0 0 0 0 3.2l-2 1.5 2 3.5 2.4-1a8 8 0 0 0 2.7 1.6l.4 2.8h4l.4-2.8a8 8 0 0 0 2.7-1.6l2.4 1 2-3.5-2-1.5c.1-.5.2-1 .2-1.6Z"/>
+        <path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.61.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2Z"/>
     </svg>
 </a>
 

@@ -46,11 +46,6 @@ speed, altitude, and health while weather and daylight change around you.
   km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
   EMPTY. Settings chooses the engine and which of the four bays are installed. Only
   Extreme's fourth NPC carries one AIM-Σ; Hard, Medium and Easy are gun-only.
-- **Missile chase camera** — firing a player missile switches to a third-person camera that
-  follows the missile's velocity with a level horizon, shows the airframe, and moves control
-  of the missile to the cursor/WASD/arrow keys. **Esc** or **EXIT** returns to the normal
-  aircraft chase camera; a detonation lingers on the impact for 1.1 s. Normal flight,
-  radar, weather and the aircraft camera are unchanged when no missile view is active.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
   liveries, 250 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
@@ -216,9 +211,6 @@ camera.
 - The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.
-- Missile view builds its camera basis from the missile's velocity yaw/pitch only; the
-  airframe's visual roll is not applied to `camera.up`. The viewed missile keeps its exhaust
-  and trail sprites hidden so they cannot appear as a white square between camera and body.
 - The settings page is a separate document; all values are stored locally and applied on the
   next flight load. There is no network or backend path.
 - The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.

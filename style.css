@@ -835,76 +835,7 @@ body.touch .missile-bay {
     from { opacity: 0.62; }
     to { opacity: 1; }
 }
-body.missile-view #missile-alert { top: 8px; }
 @media (prefers-reduced-motion: reduce) {
     #missile-alert { animation: none; }
 }
 
-/* ---------- Missile camera ---------- */
-#missile-view-banner {
-    display: none;
-    position: fixed;
-    top: 18%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(420px, calc(100vw - 40px));
-    padding: 12px 16px;
-    background: rgba(5, 18, 30, 0.78);
-    border: 1px solid rgba(120, 220, 255, 0.44);
-    border-radius: 8px;
-    box-shadow: 0 0 28px rgba(38, 180, 255, 0.13), inset 0 0 22px rgba(38, 180, 255, 0.06);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    z-index: 9;
-    pointer-events: none;
-}
-body.missile-view #missile-view-banner { display: block; }
-.mv-kicker {
-    color: var(--accent);
-    font-size: 10px;
-    letter-spacing: 0.28em;
-    margin-bottom: 7px;
-}
-.mv-line {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
-    font-size: 13px;
-    letter-spacing: 0.1em;
-}
-.mv-line strong { color: #ffd66b; font-weight: 600; }
-.mv-line span { color: rgba(232, 246, 255, 0.72); font-size: 11px; }
-.mv-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(120, 210, 255, 0.18);
-    color: rgba(232, 246, 255, 0.62);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-}
-#missile-exit {
-    pointer-events: auto;
-    cursor: pointer;
-    border: 1px solid rgba(120, 220, 255, 0.42);
-    border-radius: 4px;
-    background: rgba(15, 47, 66, 0.72);
-    color: var(--hud);
-    font: inherit;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    padding: 5px 8px;
-}
-#missile-exit kbd { color: var(--accent); font: inherit; }
-#missile-exit:hover, #missile-exit:focus-visible {
-    border-color: var(--accent);
-    background: rgba(39, 94, 120, 0.82);
-    outline: none;
-}
-body.missile-view #steer-prompt,
-body.missile-view #hint { opacity: 0; }
-body.missile-view #crosshair { opacity: 0.62; }

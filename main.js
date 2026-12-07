@@ -150,18 +150,6 @@ const MISSILE_HIT_RADIUS = 6;
 const MISSILE_TURN_RATE = 2.6;
 const MISSILE_BOOST_SECONDS = 15 / GAME_MINUTES_PER_SECOND;
 const MISSILE_RELOAD_SECONDS = 5 / GAME_MINUTES_PER_SECOND;
-const MISSILE_STEER_RATE = 1.8;
-const missileCamera = {
-    missile: null,
-    linger: 0,
-    lastPos: new THREE.Vector3(),
-    lastDir: new THREE.Vector3(0, 0, -1)
-};
-const missilePointer = { x: 0, y: 0 };
-const _missileCamDesired = new THREE.Vector3();
-const _missileCamLook = new THREE.Vector3();
-const _missileCamRight = new THREE.Vector3();
-const _missileRight = new THREE.Vector3();
 const PLAYER_BAY_LOCALS = [
     { x: -4.15, y: -0.58, z: -0.80 },
     { x: -2.10, y: -0.58, z: -0.95 },
@@ -1955,7 +1943,7 @@ function cursorAxis(value) {
 
 function isInteractiveUi(target) {
     return target instanceof Element &&
-        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls, #settings-button, #missile-view-banner');
+        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls, #settings-button');
 }
 
 function updateMouseCursor(e) {
@@ -1969,8 +1957,6 @@ function updateMouseCursor(e) {
 
     if (isInteractiveUi(e.target)) {
         resetMouseStick();
-        missilePointer.x = 0;
-        missilePointer.y = 0;
         return;
     }
 
@@ -1979,12 +1965,6 @@ function updateMouseCursor(e) {
 
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-
-    if (missileCamera.missile || missileCamera.linger > 0) {
-        missilePointer.x = cursorAxis(nx);
-        missilePointer.y = -cursorAxis(ny);
-        return;
-    }
 
     /* Latch a direction relative to the current nose. The autopilot turns to it. */
     _forward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
@@ -2161,10 +2141,6 @@ window.addEventListener('keydown', (e) => {
     keys.add(e.code);
 
     if (e.code === 'Escape') {
-        if (missileCamera.missile || missileCamera.linger > 0) {
-            exitMissileView();
-            return;
-        }
         releasePointerLock();
         resetMouseStick();
     }
@@ -2200,16 +2176,6 @@ const _stallAxis = new THREE.Vector3(1, 0, 0);
 const camQuat = new THREE.Quaternion();
 
 function updateInput(dt) {
-    /* The missile has the controls while its chase camera is active. Keep the
-       aircraft on its last trim so it does not react to missile steering keys. */
-    if (missileCamera.missile || missileCamera.linger > 0) {
-        const settle = 1 - Math.exp(-dt * 8);
-        state.pitch += (0 - state.pitch) * settle;
-        state.roll += (0 - state.roll) * settle;
-        state.yaw += (0 - state.yaw) * settle;
-        return;
-    }
-
     /* The mouse stick is absolute now: its offset stays until the cursor is moved. */
     /* Arrow keys / A-D / Q-E remain available as keyboard fallbacks. */
     const keyPitch =
@@ -3601,11 +3567,6 @@ function firePlayerGun(side) {
 function updatePlayerGuns(dt) {
     gunTimer -= dt;
 
-    if (missileCamera.missile || missileCamera.linger > 0) {
-        gunTimer = Math.max(0, gunTimer);
-        return;
-    }
-
     if (gameState.playing && (keys.has('Space') || touchInput.fire)) {
         while (gunTimer <= 0) {
             firePlayerGun(0);
@@ -3817,13 +3778,12 @@ function firePlayerMissile(index) {
         .add(aircraft.position);
     _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
 
-    const missile = spawnMissile('player', _missileOrigin, _missileForward, target);
+    spawnMissile('player', _missileOrigin, _missileForward, target);
     bay.ammo = 0;
     bay.reload = MISSILE_RELOAD_SECONDS;
     bay.visual.visible = false;
     syncMissileHud();
     showModuleMessage('BAY ' + (index + 1) + ' AWAY');
-    if (missile) enterMissileView(missile);
 }
 
 function updatePlayerMissileBays(dt) {
@@ -3933,13 +3893,6 @@ function detonateMissile(missile, hitTarget) {
 
     missile.model.visible = false;
     finishMissileVisual(missile.model);
-
-    if (missileCamera.missile === missile) {
-        missileCamera.missile = null;
-        missileCamera.linger = 1.1;
-        missileCamera.lastPos.copy(pos);
-        refreshMissileViewBanner(null);
-    }
 }
 
 function updateMissiles(dt) {
@@ -3979,16 +3932,12 @@ function updateMissiles(dt) {
             m.vel.y -= G * dt;
         }
 
-        if (m === missileCamera.missile && m.boostTime > 0) {
-            applyMissileSteering(m, dt);
-        }
-
         m.pos.addScaledVector(m.vel, dt);
 
         if (m.boostTime > 0) {
-            /* The exhaust sprite faces the camera and hides the missile body in
-               the chase view; the smoke trail remains for the visual cue. */
-            m.flame.visible = m !== missileCamera.missile;
+            /* The exhaust sprite faces the camera; the smoke trail remains for
+               the visual cue. */
+            m.flame.visible = m.boostTime > 0;
             m.flame.material.opacity = 0.75 + 0.2 * Math.sin(elapsed * 24 + m.id);
             m.flame.scale.setScalar(1.0 + 0.15 * Math.sin(elapsed * 19 + m.id));
         } else {
@@ -3998,12 +3947,7 @@ function updateMissiles(dt) {
         m.trailTimer -= dt;
         if (m.trailTimer <= 0) {
             m.trailTimer = m.boostTime > 0 ? 0.045 : 0.12;
-            /* A smoke point spawned at the missile centre sits between the
-               chase camera and the airframe and reads as a large white square,
-               so the viewed missile keeps its trail off-camera. */
-            if (m !== missileCamera.missile) {
-                spawnParticleBurst(m.pos, 1, MISSILE_SMOKE_PALETTE, m.boostTime > 0 ? 8 : 4, 0.7);
-            }
+            spawnParticleBurst(m.pos, 1, MISSILE_SMOKE_PALETTE, m.boostTime > 0 ? 8 : 4, 0.7);
         }
 
         if (m.boostTime > 0) _missileForward.copy(m.dir);
@@ -4029,11 +3973,6 @@ function updateMissiles(dt) {
         if (m.age > 60 || m.pos.lengthSq() > 70000 * 70000) {
             finishMissileVisual(m.model);
             m.active = false;
-            if (missileCamera.missile === m) {
-                missileCamera.missile = null;
-                missileCamera.linger = 0.7;
-                missileCamera.lastPos.copy(m.pos);
-            }
         }
     }
 
@@ -4054,155 +3993,6 @@ function clearMissiles() {
     playerMissiles.length = 0;
 }
 
-/* ---------- missile chase camera ---------- */
-function missileViewLabel(missile) {
-    if (!missile) return 'NO LOCK';
-    if (missile.target && missile.target !== 'player') {
-        return 'LOCK · HOSTILE';
-    }
-    if (missile.target === 'player') return 'INBOUND · PLAYER';
-    return 'BALLISTIC';
-}
-
-function refreshMissileViewBanner(missile) {
-    const targetEl = document.getElementById('missile-view-target');
-    const timeEl = document.getElementById('missile-view-time');
-    if (targetEl) targetEl.textContent = missileViewLabel(missile);
-    if (timeEl) {
-        if (missile && missile.active) {
-            timeEl.textContent = missile.boostTime > 0
-                ? 'BOOST ' + missile.boostTime.toFixed(1) + ' S'
-                : 'BALLISTIC';
-        } else {
-            timeEl.textContent = 'IMPACT';
-        }
-    }
-}
-
-function enterMissileView(missile) {
-    if (!missile) return;
-    missileCamera.missile = missile;
-    missileCamera.linger = 0;
-    missileCamera.lastPos.copy(missile.pos);
-    missileCamera.lastDir.copy(missile.dir);
-
-    document.body.classList.add('missile-view');
-    targetSteer.active = false;
-    resetMouseStick();
-    missilePointer.x = 0;
-    missilePointer.y = 0;
-    refreshMissileViewBanner(missile);
-
-    camera.up.copy(WORLD_UP);
-    _missileCamRight.crossVectors(missile.dir, WORLD_UP);
-    if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
-    _missileCamRight.normalize();
-    _missileCamDesired.copy(missile.pos)
-        .addScaledVector(missile.dir, -5.6)
-        .addScaledVector(_missileCamRight, 3.1)
-        .addScaledVector(WORLD_UP, 1.8);
-    camera.position.copy(_missileCamDesired);
-    _missileCamLook.copy(missile.pos).addScaledVector(missile.dir, 1.5).addScaledVector(WORLD_UP, 0.2);
-    camera.lookAt(_missileCamLook);
-    camera.fov = 72;
-    camera.updateProjectionMatrix();
-}
-
-function exitMissileView() {
-    if (!missileCamera.missile && missileCamera.linger <= 0) return;
-    missileCamera.missile = null;
-    missileCamera.linger = 0;
-    document.body.classList.remove('missile-view');
-
-    camera.up.copy(WORLD_UP);
-    camQuat.copy(aircraft.quaternion);
-    _forward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
-    _tmp.set(0, 2.9, 12.8).applyQuaternion(aircraft.quaternion).add(aircraft.position);
-    camera.position.copy(_tmp);
-    camera.lookAt(_tmp.copy(camera.position).addScaledVector(_forward, 1000));
-    camera.fov = 66;
-    camera.updateProjectionMatrix();
-}
-
-function updateMissileCamera(dt) {
-    const m = missileCamera.missile;
-    if (m && m.active) {
-        missileCamera.lastPos.copy(m.pos);
-        if (m.boostTime > 0) missileCamera.lastDir.copy(m.dir);
-        else missileCamera.lastDir.copy(m.vel).normalize();
-
-        _missileCamRight.crossVectors(missileCamera.lastDir, WORLD_UP);
-        if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
-        _missileCamRight.normalize();
-        _missileCamDesired.copy(m.pos)
-            .addScaledVector(missileCamera.lastDir, -5.6)
-            .addScaledVector(_missileCamRight, 3.1)
-            .addScaledVector(WORLD_UP, 1.8);
-        camera.position.copy(_missileCamDesired);
-        camera.up.copy(WORLD_UP);
-        _missileCamLook.copy(m.pos)
-            .addScaledVector(missileCamera.lastDir, 1.5)
-            .addScaledVector(WORLD_UP, 0.2);
-        camera.lookAt(_missileCamLook);
-        camera.fov += (72 - camera.fov) * Math.min(1, dt * 4);
-        camera.updateProjectionMatrix();
-        refreshMissileViewBanner(m);
-        return;
-    }
-
-    if (missileCamera.linger > 0) {
-        missileCamera.linger -= dt;
-        if (missileCamera.linger <= 0) {
-            exitMissileView();
-            return;
-        }
-        _missileCamRight.crossVectors(missileCamera.lastDir, WORLD_UP);
-        if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
-        _missileCamRight.normalize();
-        _missileCamDesired.copy(missileCamera.lastPos)
-            .addScaledVector(missileCamera.lastDir, -5.6)
-            .addScaledVector(_missileCamRight, 3.1)
-            .addScaledVector(WORLD_UP, 1.8);
-        camera.position.lerp(_missileCamDesired, 1 - Math.exp(-dt * 16));
-        camera.up.copy(WORLD_UP);
-        camera.lookAt(missileCamera.lastPos);
-        refreshMissileViewBanner(null);
-        return;
-    }
-
-    exitMissileView();
-}
-
-function applyMissileSteering(missile, dt) {
-    let yaw =
-        (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) -
-        (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0) +
-        missilePointer.x;
-    let pitch =
-        (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0) -
-        (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) +
-        missilePointer.y;
-    yaw = clamp(yaw, -1, 1);
-    pitch = clamp(pitch, -1, 1);
-    if (Math.abs(yaw) < 1e-4 && Math.abs(pitch) < 1e-4) return;
-
-    if (Math.abs(yaw) > 1e-4) {
-        _missileQuat.setFromAxisAngle(WORLD_UP, -yaw * MISSILE_STEER_RATE * dt);
-        missile.dir.applyQuaternion(_missileQuat).normalize();
-    }
-
-    _missileRight.crossVectors(missile.dir, WORLD_UP);
-    if (_missileRight.lengthSq() < 1e-6) _missileRight.set(1, 0, 0);
-    _missileRight.normalize();
-    if (Math.abs(pitch) > 1e-4) {
-        _missileQuat.setFromAxisAngle(_missileRight, pitch * MISSILE_STEER_RATE * dt);
-        missile.dir.applyQuaternion(_missileQuat).normalize();
-    }
-
-    missile.vel.copy(missile.dir).multiplyScalar(MISSILE_SPEED);
-}
-
-document.getElementById('missile-exit')?.addEventListener('click', exitMissileView);
 
 /* ============================================================
    13. Damage, death, restart, feedback
@@ -4317,7 +4107,6 @@ function damagePlayer(amount, hitPoint) {
 function killPlayer(fromGround = false) {
     if (!gameState.playing) return;
 
-    if (missileCamera.missile || missileCamera.linger > 0) exitMissileView();
     player.hp = 0;
     refreshHealthHud();
     gameState.playing = false;
@@ -4416,7 +4205,6 @@ function showGameOver() {
 }
 
 function restartGame() {
-    if (missileCamera.missile || missileCamera.linger > 0) exitMissileView();
     gameState.playing = true;
     gameState.dead = false;
     gameState.overTimer = 0;
@@ -4556,11 +4344,6 @@ function applyCameraShake(dt) {
 }
 
 function updateCamera(dt) {
-    if (missileCamera.missile || missileCamera.linger > 0) {
-        updateMissileCamera(dt);
-        return;
-    }
-
     const wreckCam = gameState.dead && playerWreck && playerWreck.falling;
 
     if (gameState.dead && deathCamTime > 0 && !wreckCam) {
@@ -4930,10 +4713,6 @@ window.__flightDebug = {
     firePlayerMissile,
     spawnMissile,
     updateMissiles,
-    missileCamera,
-    missilePointer,
-    enterMissileView,
-    exitMissileView,
     updatePlayerMissileBays,
     updateNpcMissileBays,
     resetPlayerMissileBays,
