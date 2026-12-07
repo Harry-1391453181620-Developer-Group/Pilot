@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#041019">
-<title>Flight Settings — Atmosphere &amp; Difficulty</title>
+<title>Flight Settings — Atmosphere, Difficulty &amp; Modules</title>
 <style>
 :root{
   --ink:#e8f5fb;--muted:#8aa8b5;--cyan:#64d8ff;--amber:#ffc46b;
@@ -97,7 +97,23 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .return{display:inline-flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid var(--cyan);font:11px/1 "Consolas",monospace;letter-spacing:.13em;text-transform:uppercase;transition:background .15s,color .15s}
 .return:hover{background:var(--cyan);color:#041019;text-decoration:none}
 .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;gap:16px;font:10px/1.5 "Consolas",monospace;letter-spacing:.1em;color:#607d8a}
-@media(max-width:820px){.grid{grid-template-columns:1fr}.shell{width:min(100% - 28px,620px);padding-top:22px}.intro{padding:26px 0 18px}h1{font-size:clamp(38px,12vw,60px)}}
+.modules{grid-column:1/-1}
+.module-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.module-set{min-width:0;margin:0;padding:12px 14px;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.3)}
+.module-set legend{padding:0 6px;font:600 10px/1.2 "Consolas",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.module-option{display:flex;align-items:flex-start;gap:9px;margin:6px 0;padding:7px 8px;border:1px solid transparent;color:#bad1da;cursor:pointer}
+.module-option:hover{border-color:rgba(100,216,255,.32)}
+.module-option input{accent-color:var(--cyan);margin-top:2px}
+.module-option b{display:block;font:11px/1 "Consolas",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.module-option small{display:block;margin-top:4px;font:10px/1.4 "Consolas",monospace;color:var(--muted)}
+.missile-option{margin-top:8px}
+.module-note{margin:8px 0 0;font:10px/1.5 "Consolas",monospace;color:#607d8a;letter-spacing:.03em}
+.bay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.bay-option{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.35);cursor:pointer;font:10px/1 "Consolas",monospace;color:#bad1da}
+.bay-option input{accent-color:var(--cyan)}
+.bay-option:has(input:disabled){opacity:.38;cursor:not-allowed}
+.bay-option:has(input:checked){border-color:rgba(100,216,255,.5);color:var(--ink)}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.shell{width:min(100% - 28px,620px);padding-top:22px}.intro{padding:26px 0 18px}h1{font-size:clamp(38px,12vw,60px)}.module-controls{grid-template-columns:1fr}.modules{grid-column:auto}}
 @media(max-width:420px){.threat-body{grid-template-columns:1fr;gap:3px}.shell{width:min(100% - 20px,620px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -112,7 +128,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
   <section class="intro">
     <p class="kicker">FLIGHT SYSTEMS</p>
     <h1>Flight <em>settings</em></h1>
-    <p class="lede">Two independent systems, one flight deck. <strong>Atmosphere sets the sky; threat sets the fight.</strong> Changes are stored locally and applied on the next flight.</p>
+    <p class="lede">Three independent systems, one flight deck. <strong>Atmosphere sets the sky; threat sets the fight; modules set the airframe.</strong> Changes are stored locally and applied on the next flight.</p>
   </section>
 
   <main class="grid">
@@ -176,10 +192,56 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
       <p class="threat-note">Extreme hits harder: 1200 player HP, NPCs regenerate 5 HP per game minute.</p>
       <div class="card-foot"><span>THREAT · <span id="threat-value">EASY</span></span><span>NO NETWORK</span></div>
     </section>
+
+    <section class="card modules" aria-labelledby="modules-title">
+      <div class="card-head">
+        <div>
+          <h2 id="modules-title">Aircraft modules</h2>
+          <p>Engine and ordnance configuration for the player airframe.</p>
+        </div>
+        <span class="badge">HARDWARE</span>
+      </div>
+
+      <div class="module-controls">
+        <fieldset class="module-set">
+          <legend>Engine</legend>
+          <label class="module-option">
+            <input type="radio" name="engine" value="low" checked>
+            <span><b>Low</b><small>1,000 km/h · boost 3,000</small></span>
+          </label>
+          <label class="module-option">
+            <input type="radio" name="engine" value="high">
+            <span><b>High</b><small>1,750 km/h · boost 5,000</small></span>
+          </label>
+        </fieldset>
+
+        <fieldset class="module-set">
+          <legend>Missile type</legend>
+          <label class="module-option missile-option">
+            <input type="checkbox" id="missile-installed">
+            <span><b>AIM-X</b><small>Only type · 750 dmg · 2,500 km/h</small></span>
+          </label>
+          <p class="module-note">Four single-round bays reload independently every 5 game minutes. Keys 1–4 launch.</p>
+        </fieldset>
+
+        <fieldset class="module-set bay-set">
+          <legend>Bay loadout</legend>
+          <div class="bay-grid">
+            <label class="bay-option"><input type="checkbox" data-bay="0"><span>BAY 1</span></label>
+            <label class="bay-option"><input type="checkbox" data-bay="1"><span>BAY 2</span></label>
+            <label class="bay-option"><input type="checkbox" data-bay="2"><span>BAY 3</span></label>
+            <label class="bay-option"><input type="checkbox" data-bay="3"><span>BAY 4</span></label>
+          </div>
+          <p class="module-note">Bays are disabled until AIM-X is installed.</p>
+        </fieldset>
+      </div>
+
+      <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>5 MIN/BAY</span></div>
+    </section>
   </main>
 
   <div class="actions">
-    <div class="status" role="status" aria-live="polite"><span id="status">READY</span> · PILOT.CLOUDAMOUNT · PILOT.DIFFICULTY</div>
+    <div class="status" role="status" aria-live="polite"><span id="status">READY</span> · PILOT.CLOUDAMOUNT · PILOT.DIFFICULTY · PILOT.LOADOUT</div>
     <a class="return" href="index.html">Return to flight <span aria-hidden="true">→</span></a>
   </div>
 
@@ -252,6 +314,64 @@ renderDifficulty(storedDifficulty);
 range.addEventListener('input',()=>saveCloud(range.value));
 buttons.forEach(b=>b.addEventListener('click',()=>saveCloud(Number(b.dataset.amount))));
 difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficulty(input.value)));
+
+/* Aircraft modules */
+const LOADOUT_KEY='pilot.loadout';
+const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
+const missileInstalled=document.getElementById('missile-installed');
+const bayInputs=[...document.querySelectorAll('[data-bay]')];
+const loadoutValue=document.getElementById('loadout-value');
+
+function normaliseLoadout(raw){
+  const source=raw&&typeof raw==='object'?raw:{};
+  const bays=Array.isArray(source.bays)?source.bays.slice(0,4):[];
+  while(bays.length<4)bays.push(false);
+  return {
+    version:1,
+    engine:source.engine==='high'?'high':'low',
+    missileType:source.missileType==='aim-x'?'aim-x':null,
+    bays:bays.map(Boolean)
+  };
+}
+let loadout=normaliseLoadout(null);
+try{loadout=normaliseLoadout(JSON.parse(localStorage.getItem(LOADOUT_KEY)||'null'));}catch(_){}
+
+function updateBayAvailability(){
+  bayInputs.forEach(input=>{input.disabled=!missileInstalled.checked;});
+}
+function renderLoadout(){
+  engineInputs.forEach(input=>{input.checked=input.value===loadout.engine;});
+  missileInstalled.checked=loadout.missileType==='aim-x';
+  bayInputs.forEach((input,index)=>{input.checked=!!loadout.bays[index];});
+  updateBayAvailability();
+  const count=loadout.bays.filter(Boolean).length;
+  loadoutValue.textContent=loadout.missileType==='aim-x'
+    ?count+' BAY'+(count===1?'':'S')+' · AIM-X'
+    :'GUNS ONLY';
+}
+function saveLoadout(){
+  loadout={
+    version:1,
+    engine:engineInputs.find(input=>input.checked)?.value||'low',
+    missileType:missileInstalled.checked?'aim-x':null,
+    bays:bayInputs.map(input=>missileInstalled.checked&&input.checked)
+  };
+  try{
+    localStorage.setItem(LOADOUT_KEY,JSON.stringify(loadout));
+    setStatus('SAVED · MODULES');
+  }catch(_){setStatus('STORAGE UNAVAILABLE');}
+  renderLoadout();
+}
+
+engineInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+missileInstalled.addEventListener('change',()=>{
+  if(missileInstalled.checked&&!loadout.bays.some(Boolean)){
+    bayInputs.forEach(input=>{input.checked=true;});
+  }
+  saveLoadout();
+});
+bayInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+renderLoadout();
 </script>
 </body>
 </html>

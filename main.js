@@ -64,10 +64,56 @@ const G = 9.8;
 const START_ALT = 1200;
 const START_SPEED_KMH = 300;
 const MIN_SPEED_KMH = 0;
-const MAX_SPEED_KMH = 1000;
-const BOOST_SPEED_KMH = 3000;
-const BOOST_ACCEL_KMH_PER_S = 900;
 const STALL_SPEED_KMH = 250;
+
+/* Modular aircraft: engine and missile bays are selected on the settings
+   page and applied on the next flight. */
+const LOADOUT_KEY = 'pilot.loadout';
+const ENGINE_PROFILES = {
+    low: {
+        id: 'low',
+        label: 'LOW',
+        maxKmh: 1000,
+        boostKmh: 3000,
+        boostAccelKmhPerS: 900
+    },
+    high: {
+        id: 'high',
+        label: 'HIGH',
+        maxKmh: 1750,
+        boostKmh: 5000,
+        boostAccelKmhPerS: 1250
+    }
+};
+
+function readLoadout() {
+    const defaults = {
+        version: 1,
+        engine: 'low',
+        missileType: null,
+        bays: [false, false, false, false]
+    };
+    try {
+        const raw = JSON.parse(localStorage.getItem(LOADOUT_KEY) || 'null');
+        if (!raw || typeof raw !== 'object') return defaults;
+        const bays = Array.isArray(raw.bays) ? raw.bays.slice(0, 4) : [];
+        while (bays.length < 4) bays.push(false);
+        return {
+            version: 1,
+            engine: raw.engine === 'high' ? 'high' : 'low',
+            missileType: raw.missileType === 'aim-x' ? 'aim-x' : null,
+            bays: bays.map(Boolean)
+        };
+    } catch (_) {
+        return defaults;
+    }
+}
+
+const playerLoadout = readLoadout();
+const engineProfile = ENGINE_PROFILES[playerLoadout.engine] || ENGINE_PROFILES.low;
+const MAX_SPEED_KMH = engineProfile.maxKmh;
+const BOOST_SPEED_KMH = engineProfile.boostKmh;
+const BOOST_ACCEL_KMH_PER_S = engineProfile.boostAccelKmhPerS;
 
 const START_SPEED = START_SPEED_KMH * KMH;
 const MIN_SPEED = MIN_SPEED_KMH * KMH;
@@ -94,6 +140,34 @@ const GUN_DAMAGE = 30;
 const GUN_INTERVAL = 0.11;
 const GUN_SPEED = 1000;
 const GUN_CONVERGENCE = 700;
+
+/* Modular ordnance: four single-missile bays, one missile type for now. */
+const MISSILE_BAY_COUNT = 4;
+const MISSILE_TYPE_ID = 'aim-x';
+const MISSILE_SPEED = 2500 * KMH;
+const MISSILE_DAMAGE = 750;
+const MISSILE_HIT_RADIUS = 6;
+const MISSILE_TURN_RATE = 2.6;
+const MISSILE_BOOST_SECONDS = 15 / GAME_MINUTES_PER_SECOND;
+const MISSILE_RELOAD_SECONDS = 5 / GAME_MINUTES_PER_SECOND;
+const MISSILE_STEER_RATE = 1.8;
+const missileCamera = {
+    missile: null,
+    linger: 0,
+    lastPos: new THREE.Vector3(),
+    lastDir: new THREE.Vector3(0, 0, -1)
+};
+const missilePointer = { x: 0, y: 0 };
+const _missileCamDesired = new THREE.Vector3();
+const _missileCamLook = new THREE.Vector3();
+const _missileCamRight = new THREE.Vector3();
+const _missileRight = new THREE.Vector3();
+const PLAYER_BAY_LOCALS = [
+    { x: -4.15, y: -0.58, z: -0.80 },
+    { x: -2.10, y: -0.58, z: -0.95 },
+    { x: 2.10, y: -0.58, z: -0.95 },
+    { x: 4.15, y: -0.58, z: -0.80 }
+];
 
 const NPC_COUNT = extremeDifficulty ? 4 : 3;
 const NPC_MIN_SPEED = 200 * KMH;
@@ -164,7 +238,12 @@ const cloudDensityScale = 0.60 + cloudAmountScale * 0.40;
 // so difficulty HP/NPC counts/cloud amount are not stale.
 window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
-    if (readDifficulty() !== difficulty || readCloudAmount() !== cloudAmount) {
+    const storedLoadout = readLoadout();
+    const loadoutChanged =
+        storedLoadout.engine !== playerLoadout.engine ||
+        storedLoadout.missileType !== playerLoadout.missileType ||
+        storedLoadout.bays.some((b, i) => b !== playerLoadout.bays[i]);
+    if (readDifficulty() !== difficulty || readCloudAmount() !== cloudAmount || loadoutChanged) {
         location.reload();
     }
 });
@@ -1876,7 +1955,7 @@ function cursorAxis(value) {
 
 function isInteractiveUi(target) {
     return target instanceof Element &&
-        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls, #settings-button');
+        !!target.closest('#wx-panel, #hud, #gameover, #touch-controls, #settings-button, #missile-view-banner');
 }
 
 function updateMouseCursor(e) {
@@ -1890,6 +1969,8 @@ function updateMouseCursor(e) {
 
     if (isInteractiveUi(e.target)) {
         resetMouseStick();
+        missilePointer.x = 0;
+        missilePointer.y = 0;
         return;
     }
 
@@ -1898,6 +1979,12 @@ function updateMouseCursor(e) {
 
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+
+    if (missileCamera.missile || missileCamera.linger > 0) {
+        missilePointer.x = cursorAxis(nx);
+        missilePointer.y = -cursorAxis(ny);
+        return;
+    }
 
     /* Latch a direction relative to the current nose. The autopilot turns to it. */
     _forward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
@@ -2074,12 +2161,19 @@ window.addEventListener('keydown', (e) => {
     keys.add(e.code);
 
     if (e.code === 'Escape') {
+        if (missileCamera.missile || missileCamera.linger > 0) {
+            exitMissileView();
+            return;
+        }
         releasePointerLock();
         resetMouseStick();
     }
-    if (e.code === 'Digit1') setWeather('clear', true);
-    if (e.code === 'Digit2') setWeather('rain', true);
-    if (e.code === 'Digit3') setWeather('fog', true);
+    if (!e.repeat && /^Digit[1-4]$/.test(e.code)) {
+        firePlayerMissile(Number(e.code.slice(5)) - 1);
+    }
+    if (e.code === 'Digit7') setWeather('clear', true);
+    if (e.code === 'Digit8') setWeather('rain', true);
+    if (e.code === 'Digit9') setWeather('fog', true);
     if (e.code === 'Digit0') setWeatherAuto();
     if (e.code === 'KeyR' && gameState.dead) restartGame();
 });
@@ -2100,6 +2194,16 @@ const _stallAxis = new THREE.Vector3(1, 0, 0);
 const camQuat = new THREE.Quaternion();
 
 function updateInput(dt) {
+    /* The missile has the controls while its chase camera is active. Keep the
+       aircraft on its last trim so it does not react to missile steering keys. */
+    if (missileCamera.missile || missileCamera.linger > 0) {
+        const settle = 1 - Math.exp(-dt * 8);
+        state.pitch += (0 - state.pitch) * settle;
+        state.roll += (0 - state.roll) * settle;
+        state.yaw += (0 - state.yaw) * settle;
+        return;
+    }
+
     /* The mouse stick is absolute now: its offset stays until the cursor is moved. */
     /* Arrow keys / A-D / Q-E remain available as keyboard fallbacks. */
     const keyPitch =
@@ -2454,6 +2558,12 @@ function resetNpcs() {
         npc.hp = NPC_MAX_HP;
         npc.deadTimer = 0;
         npc.hitTimer = 0;
+        if (npc.missileBay) {
+            npc.missileBay.ammo = 1;
+            npc.missileBay.reload = 0;
+            npc.missileBay.visual.visible = true;
+            npc.missileCooldown = rand(4.0, 7.0);
+        }
         if (styleOrder.length) applyNpcLivery(npc, styleOrder[i % styleOrder.length]);
         npc.bodyMat.emissiveIntensity = 0;
         npc.group.visible = true;
@@ -2473,6 +2583,12 @@ function respawnNpc(npc) {
     npc.hp = NPC_MAX_HP;
     npc.deadTimer = 0;
     npc.hitTimer = 0;
+    if (npc.missileBay) {
+        npc.missileBay.ammo = 1;
+        npc.missileBay.reload = 0;
+        npc.missileBay.visual.visible = true;
+        npc.missileCooldown = rand(4.0, 7.0);
+    }
     applyNpcLivery(npc, pickUnusedNpcStyle(npc));
     npc.group.visible = true;
     npc.bar.sprite.visible = true;
@@ -2549,8 +2665,26 @@ function initNpcs() {
             radarPlayer: false,
             gunFlash: npcFlash,
             gunFlashTime: 0,
-            gunMuzzleLocal: new THREE.Vector3(3.2, -0.22, -2.7)
+            gunMuzzleLocal: new THREE.Vector3(3.2, -0.22, -2.7),
+            missileBay: null,
+            missileCooldown: rand(4.0, 7.0),
+            missileEvading: false
         };
+
+        /* Only Extreme carries one NPC missile (the fourth fighter), per the
+           approved loadout. Hard and lower stay gun-only. */
+        if (extremeDifficulty && i === NPC_COUNT - 1) {
+            const visual = makeMissileMesh(0.72);
+            visual.userData.flame.visible = false;
+            visual.position.set(-3.2, -0.52, -1.0);
+            group.add(visual);
+            npc.missileBay = {
+                equipped: true,
+                ammo: 1,
+                reload: 0,
+                visual
+            };
+        }
 
         npcs.push(npc);
     }
@@ -2583,6 +2717,21 @@ function fireNpcBullet(npc) {
     npcShotsFired++;
     npc.fireCooldown = NPC_GUN_INTERVAL;
     npc.gunFlashTime = 0.07;
+}
+
+function fireNpcMissile(npc) {
+    if (!npc.missileBay || !npc.missileBay.equipped || npc.missileBay.ammo <= 0) return;
+
+    _missileOrigin.set(-3.2, -0.52, -1.0)
+        .applyQuaternion(npc.group.quaternion)
+        .add(npc.group.position);
+    _missileForward.copy(_npcToPlayer).normalize();
+
+    spawnMissile('npc', _missileOrigin, _missileForward, 'player');
+    npc.missileBay.ammo = 0;
+    npc.missileBay.reload = MISSILE_RELOAD_SECONDS;
+    npc.missileBay.visual.visible = false;
+    npc.missileCooldown = rand(5.5, 8.0);
 }
 
 function updateFallingNpc(npc, dt) {
@@ -2680,6 +2829,8 @@ function updateNpcs(dt) {
 
         _npcToPlayer.copy(aircraft.position).sub(npc.group.position);
         const dist = _npcToPlayer.length();
+        const missileEvading = isNpcTargetedByPlayerMissile(npc);
+        npc.missileEvading = missileEvading;
 
         if (dist > 4300) {
             respawnNpc(npc);
@@ -2907,6 +3058,20 @@ function updateNpcs(dt) {
             }
         }
 
+        /* A missile lock makes every NPC evade at Extreme-tier agility, even in
+           Easy/Medium/Hard. This is a steering override only; no teleporting. */
+        if (missileEvading) {
+            const evadeSwing = Math.sin(elapsed * 3.4 + npc.index * 1.7);
+            const evadeSwingY = Math.sin(elapsed * 2.7 + npc.index * 0.9);
+            _npcDesired.copy(_forward)
+                .addScaledVector(_npcScreenRight, evadeSwing * 1.15)
+                .addScaledVector(WORLD_UP, evadeSwingY * 0.45)
+                .addScaledVector(_npcAway, 0.35);
+            targetSpeed = NPC_MAX_SPEED;
+            turnRate = Math.max(turnRate, 3.2);
+            weave = evadeSwing * 1.15;
+        }
+
         if (npc.group.position.y < 50) _npcDesired.y = Math.max(_npcDesired.y, 0.35);
         if (npc.group.position.y > 2600) _npcDesired.y = Math.min(_npcDesired.y, -0.25);
 
@@ -2915,7 +3080,7 @@ function updateNpcs(dt) {
 
         npc.dir.lerp(_npcDesired, 1 - Math.exp(-dt * turnRate)).normalize();
 
-        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (hardDifficulty ? NPC_HARD_SPEED_RESPONSE : NPC_SPEED_RESPONSE)));
+        npc.speed += (targetSpeed - npc.speed) * (1 - Math.exp(-dt * (missileEvading ? 2.2 : (hardDifficulty ? NPC_HARD_SPEED_RESPONSE : NPC_SPEED_RESPONSE))));
         npc.speed = clamp(npc.speed, NPC_MIN_SPEED, NPC_MAX_SPEED);
         npc.group.position.addScaledVector(npc.dir, npc.speed * dt);
 
@@ -2945,9 +3110,10 @@ function updateNpcs(dt) {
         _npcMat4.lookAt(npc.group.position, _npcLook, WORLD_UP);
         npc.group.quaternion.setFromRotationMatrix(_npcMat4);
 
-        npc.bank += (clamp(-weave * (hardDifficulty ? NPC_HARD_BANK_FACTOR : NPC_BANK_FACTOR),
-            -(hardDifficulty ? NPC_HARD_BANK_MAX : NPC_BANK_MAX),
-            hardDifficulty ? NPC_HARD_BANK_MAX : NPC_BANK_MAX) - npc.bank) *
+        const bankHard = hardDifficulty || missileEvading;
+        npc.bank += (clamp(-weave * (bankHard ? NPC_HARD_BANK_FACTOR : NPC_BANK_FACTOR),
+            -(bankHard ? NPC_HARD_BANK_MAX : NPC_BANK_MAX),
+            bankHard ? NPC_HARD_BANK_MAX : NPC_BANK_MAX) - npc.bank) *
             (1 - Math.exp(-dt * 1.8));
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
@@ -2962,6 +3128,14 @@ function updateNpcs(dt) {
             if (npc.dir.dot(_npcShotDir) > NPC_AIM_DOT) {
                 fireNpcBullet(npc);
             }
+        }
+
+        /* Extreme's fourth fighter carries one missile. It launches only while
+           it has radar contact and a reasonable forward solution. */
+        if (npc.missileBay && npc.missileBay.ammo > 0 && npc.missileCooldown <= 0 &&
+            npc.radarPlayer && dist > 250 && dist < 3200 &&
+            npc.dir.dot(_npcToPlayer) > 0.35) {
+            fireNpcMissile(npc);
         }
 
         npc.bar.sprite.position.set(
@@ -3421,6 +3595,11 @@ function firePlayerGun(side) {
 function updatePlayerGuns(dt) {
     gunTimer -= dt;
 
+    if (missileCamera.missile || missileCamera.linger > 0) {
+        gunTimer = Math.max(0, gunTimer);
+        return;
+    }
+
     if (gameState.playing && (keys.has('Space') || touchInput.fire)) {
         while (gunTimer <= 0) {
             firePlayerGun(0);
@@ -3439,6 +3618,555 @@ function updatePlayerGuns(dt) {
         f.scale.setScalar(3.8 + (1 - gunFlash) * 1.2);
     }
 }
+
+/* ============================================================
+   12b. Modular missiles
+   ============================================================ */
+const MISSILE_LOCAL_FORWARD = new THREE.Vector3(0, 0, -1);
+const _missileForward = new THREE.Vector3(0, 0, -1);
+const _missileAim = new THREE.Vector3();
+const _missileTargetPos = new THREE.Vector3();
+const _missileTargetVel = new THREE.Vector3();
+const _missileDesired = new THREE.Vector3();
+const _missileAxis = new THREE.Vector3();
+const _missileQuat = new THREE.Quaternion();
+const _missileOrigin = new THREE.Vector3();
+const _missilePylonDark = new THREE.MeshStandardMaterial({ color: 0x1e2931, metalness: 0.35, roughness: 0.6 });
+const _missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xdce7ee, metalness: 0.35, roughness: 0.42 });
+const _missileNoseMat = new THREE.MeshStandardMaterial({ color: 0x6b7d8a, metalness: 0.4, roughness: 0.5 });
+const MISSILE_SMOKE_PALETTE = [
+    new THREE.Color(0xbbc4c8),
+    new THREE.Color(0x7e8b91),
+    new THREE.Color(0xe4e8ea)
+];
+
+function makeMissileMesh(scale = 1) {
+    const group = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 1.55, 10), _missileBodyMat);
+    body.rotation.x = Math.PI / 2;
+    group.add(body);
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.32, 10), _missileNoseMat);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.z = -0.915;
+    group.add(nose);
+
+    for (let i = 0; i < 4; i++) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.26), _missileBodyMat);
+        fin.rotation.z = Math.PI / 4;
+        fin.position.z = 0.62;
+        fin.rotation.y = i * Math.PI / 2;
+        fin.position.x = Math.cos(i * Math.PI / 2) * 0.10;
+        fin.position.y = Math.sin(i * Math.PI / 2) * 0.10;
+        group.add(fin);
+    }
+
+    const flame = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffad62,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    }));
+    flame.position.z = 0.92;
+    flame.scale.setScalar(1.15);
+    group.add(flame);
+    group.userData.flame = flame;
+    group.scale.setScalar(scale);
+    return group;
+}
+
+function finishMissileVisual(group) {
+    if (!group) return;
+    if (group.parent) group.parent.remove(group);
+}
+
+const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
+    const equipped =
+        playerLoadout.missileType === MISSILE_TYPE_ID &&
+        !!playerLoadout.bays[index];
+    const mount = new THREE.Group();
+    mount.position.set(local.x, local.y, local.z);
+    aircraft.add(mount);
+
+    const pylon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.12, 0.5),
+        _missilePylonDark
+    );
+    pylon.position.z = 0.18;
+    mount.add(pylon);
+
+    const visual = makeMissileMesh(0.72);
+    visual.userData.flame.visible = false;
+    mount.add(visual);
+    visual.visible = equipped;
+
+    return {
+        index,
+        equipped,
+        ammo: equipped ? 1 : 0,
+        reload: 0,
+        mount,
+        pylon,
+        visual
+    };
+});
+
+const missiles = [];
+const playerMissiles = [];
+let missileSerial = 0;
+
+function resetPlayerMissileBays() {
+    for (const bay of playerMissileBays) {
+        bay.equipped =
+            playerLoadout.missileType === MISSILE_TYPE_ID &&
+            !!playerLoadout.bays[bay.index];
+        bay.ammo = bay.equipped ? 1 : 0;
+        bay.reload = 0;
+        bay.visual.visible = bay.equipped;
+    }
+    syncMissileHud();
+}
+
+function bayReloadGameMinutes(bay) {
+    if (!bay || bay.reload <= 0) return 0;
+    return Math.max(1, Math.ceil(bay.reload / (1 / GAME_MINUTES_PER_SECOND)));
+}
+
+function syncMissileHud() {
+    for (let i = 0; i < playerMissileBays.length; i++) {
+        const bay = playerMissileBays[i];
+        const el = document.getElementById('missile-bay-' + (i + 1));
+        if (!el) continue;
+        let state = 'EMPTY';
+        let cls = 'empty';
+        if (bay.equipped) {
+            if (bay.reload > 0) {
+                state = bayReloadGameMinutes(bay) + ' MIN';
+                cls = 'reload';
+            } else if (bay.ammo > 0) {
+                state = 'READY';
+                cls = 'ready';
+            } else {
+                state = 'EMPTY';
+            }
+        }
+        el.textContent = (i + 1) + ' ' + state;
+        el.className = 'missile-bay ' + cls;
+    }
+}
+
+function findNearestNpcTarget() {
+    let best = null;
+    let bestD2 = Infinity;
+    for (const npc of npcs) {
+        if (!npc.alive) continue;
+        const d2 = npc.group.position.distanceToSquared(aircraft.position);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = npc;
+        }
+    }
+    return best;
+}
+
+function firePlayerMissile(index) {
+    if (!gameState.playing || gameState.dead) return;
+    const bay = playerMissileBays[index];
+    if (!bay || !bay.equipped || bay.ammo <= 0 || bay.reload > 0) return;
+
+    const target = findNearestNpcTarget();
+    _missileOrigin.set(PLAYER_BAY_LOCALS[index].x, PLAYER_BAY_LOCALS[index].y, PLAYER_BAY_LOCALS[index].z)
+        .applyQuaternion(aircraft.quaternion)
+        .add(aircraft.position);
+    _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
+
+    const missile = spawnMissile('player', _missileOrigin, _missileForward, target);
+    bay.ammo = 0;
+    bay.reload = MISSILE_RELOAD_SECONDS;
+    bay.visual.visible = false;
+    syncMissileHud();
+    if (missile) enterMissileView(missile);
+}
+
+function updatePlayerMissileBays(dt) {
+    if (!gameState.playing) return;
+    let changed = false;
+    for (const bay of playerMissileBays) {
+        if (!bay.equipped || bay.ammo > 0 || bay.reload <= 0) continue;
+        bay.reload -= dt;
+        if (bay.reload <= 0) {
+            bay.reload = 0;
+            bay.ammo = 1;
+            bay.visual.visible = true;
+            changed = true;
+        }
+    }
+    if (changed) syncMissileHud();
+}
+
+function updateNpcMissileBays(dt) {
+    if (!gameState.playing) return;
+    for (const npc of npcs) {
+        if (!npc.missileBay) continue;
+        npc.missileCooldown = Math.max(0, npc.missileCooldown - dt);
+        if (npc.missileBay.ammo > 0 || npc.missileBay.reload <= 0) continue;
+        npc.missileBay.reload -= dt;
+        if (npc.missileBay.reload <= 0) {
+            npc.missileBay.reload = 0;
+            npc.missileBay.ammo = 1;
+            npc.missileBay.visual.visible = true;
+        }
+    }
+}
+
+function missileTargetInfo(missile) {
+    if (!missile.target) return null;
+    if (missile.target === 'player') {
+        if (gameState.dead || !gameState.playing) return null;
+        _missileTargetPos.copy(aircraft.position);
+        _missileTargetVel.copy(_forward).multiplyScalar(state.speed);
+        return { position: _missileTargetPos, velocity: _missileTargetVel, radius: PLAYER_RADIUS };
+    }
+    const npc = missile.target;
+    if (!npc || !npc.alive) return null;
+    _missileTargetPos.copy(npc.group.position);
+    _missileTargetVel.copy(npc.dir).multiplyScalar(npc.speed);
+    return { position: _missileTargetPos, velocity: _missileTargetVel, radius: NPC_RADIUS };
+}
+
+function spawnMissile(owner, origin, direction, target) {
+    if (missiles.length > 12) return null;
+    const model = makeMissileMesh(1);
+    scene.add(model);
+
+    const missile = {
+        id: ++missileSerial,
+        active: true,
+        owner,
+        target,
+        pos: origin.clone(),
+        prev: origin.clone(),
+        dir: direction.clone().normalize(),
+        vel: direction.clone().normalize().multiplyScalar(MISSILE_SPEED),
+        boostTime: MISSILE_BOOST_SECONDS,
+        age: 0,
+        trailTimer: 0,
+        model,
+        flame: model.userData.flame
+    };
+    missile.prev.copy(missile.pos);
+    missiles.push(missile);
+    if (owner === 'player') playerMissiles.push(missile);
+
+    model.position.copy(missile.pos);
+    model.quaternion.setFromUnitVectors(MISSILE_LOCAL_FORWARD, missile.dir);
+    spawnParticleBurst(missile.pos, 5, [new THREE.Color(0xffc08a), new THREE.Color(0xffe0b0)], 18, 0.35);
+    return missile;
+}
+
+function isNpcTargetedByPlayerMissile(npc) {
+    for (const m of playerMissiles) {
+        if (m.active && m.target === npc) return true;
+    }
+    return false;
+}
+
+function detonateMissile(missile, hitTarget) {
+    if (!missile.active) return;
+    missile.active = false;
+    const pos = missile.pos.clone();
+
+    if (hitTarget) {
+        if (missile.owner === 'player' && missile.target && missile.target !== 'player' && missile.target.alive) {
+            damageNpc(missile.target, MISSILE_DAMAGE, pos);
+            showHitMarker(missile.target.hp <= 0);
+        } else if (missile.owner === 'npc' && !gameState.dead) {
+            damagePlayer(MISSILE_DAMAGE, pos);
+        }
+    }
+
+    explodeAt(pos, 1.55);
+    spawnDebris(pos, EXPLOSION_PALETTE, 9, 32, 0.8, 4.2);
+    spawnShockwave(pos, 0xffbf6a, 72, 0.55);
+    if (camera.position.distanceTo(pos) < 2200) {
+        cameraShake = Math.max(cameraShake, 0.55);
+        impactFlashAlpha = Math.max(impactFlashAlpha, 0.34);
+    }
+
+    missile.model.visible = false;
+    finishMissileVisual(missile.model);
+
+    if (missileCamera.missile === missile) {
+        missileCamera.missile = null;
+        missileCamera.linger = 1.1;
+        missileCamera.lastPos.copy(pos);
+        refreshMissileViewBanner(null);
+    }
+}
+
+function updateMissiles(dt) {
+    for (const m of missiles) {
+        if (!m.active) continue;
+        m.age += dt;
+        m.prev.copy(m.pos);
+
+        if (m.boostTime > 0) {
+            const targetInfo = missileTargetInfo(m);
+            if (targetInfo) {
+                _missileDesired.copy(targetInfo.position)
+                    .addScaledVector(targetInfo.velocity, m.pos.distanceTo(targetInfo.position) / MISSILE_SPEED)
+                    .sub(m.pos);
+                if (_missileDesired.lengthSq() > 1e-6) {
+                    _missileDesired.normalize();
+                    const dot = clamp(m.dir.dot(_missileDesired), -1, 1);
+                    const angle = Math.acos(dot);
+                    const step = Math.min(angle, MISSILE_TURN_RATE * dt);
+                    if (step > 1e-5) {
+                        _missileAxis.crossVectors(m.dir, _missileDesired);
+                        if (_missileAxis.lengthSq() < 1e-8) _missileAxis.set(0, 1, 0);
+                        _missileAxis.normalize();
+                        _missileQuat.setFromAxisAngle(_missileAxis, step);
+                        m.dir.applyQuaternion(_missileQuat).normalize();
+                    }
+                }
+                m.vel.copy(m.dir).multiplyScalar(MISSILE_SPEED);
+                m.boostTime -= dt;
+            } else {
+                /* Lock was lost (target died or the player went down). */
+                m.target = null;
+                m.boostTime = 0;
+                m.vel.copy(m.dir).multiplyScalar(MISSILE_SPEED);
+            }
+        } else {
+            m.vel.y -= G * dt;
+        }
+
+        if (m === missileCamera.missile && m.boostTime > 0) {
+            applyMissileSteering(m, dt);
+        }
+
+        m.pos.addScaledVector(m.vel, dt);
+
+        if (m.boostTime > 0) {
+            /* The exhaust sprite faces the camera and hides the missile body in
+               the chase view; the smoke trail remains for the visual cue. */
+            m.flame.visible = m !== missileCamera.missile;
+            m.flame.material.opacity = 0.75 + 0.2 * Math.sin(elapsed * 24 + m.id);
+            m.flame.scale.setScalar(1.0 + 0.15 * Math.sin(elapsed * 19 + m.id));
+        } else {
+            m.flame.visible = false;
+        }
+
+        m.trailTimer -= dt;
+        if (m.trailTimer <= 0) {
+            m.trailTimer = m.boostTime > 0 ? 0.045 : 0.12;
+            /* A smoke point spawned at the missile centre sits between the
+               chase camera and the airframe and reads as a large white square,
+               so the viewed missile keeps its trail off-camera. */
+            if (m !== missileCamera.missile) {
+                spawnParticleBurst(m.pos, 1, MISSILE_SMOKE_PALETTE, m.boostTime > 0 ? 8 : 4, 0.7);
+            }
+        }
+
+        if (m.boostTime > 0) _missileForward.copy(m.dir);
+        else _missileForward.copy(m.vel).normalize();
+        m.model.position.copy(m.pos);
+        m.model.quaternion.setFromUnitVectors(MISSILE_LOCAL_FORWARD, _missileForward);
+
+        if (m.pos.y <= 4) {
+            detonateMissile(m, false);
+            continue;
+        }
+
+        const targetInfo = missileTargetInfo(m);
+        if (targetInfo) {
+            const hit = segmentPointDistSq(targetInfo.position, m.prev, m.pos) <=
+                (MISSILE_HIT_RADIUS + targetInfo.radius) * (MISSILE_HIT_RADIUS + targetInfo.radius);
+            if (hit) {
+                detonateMissile(m, true);
+                continue;
+            }
+        }
+
+        if (m.age > 60 || m.pos.lengthSq() > 70000 * 70000) {
+            finishMissileVisual(m.model);
+            m.active = false;
+            if (missileCamera.missile === m) {
+                missileCamera.missile = null;
+                missileCamera.linger = 0.7;
+                missileCamera.lastPos.copy(m.pos);
+            }
+        }
+    }
+
+    for (let i = missiles.length - 1; i >= 0; i--) {
+        if (!missiles[i].active) missiles.splice(i, 1);
+    }
+    for (let i = playerMissiles.length - 1; i >= 0; i--) {
+        if (!playerMissiles[i].active) playerMissiles.splice(i, 1);
+    }
+}
+
+function clearMissiles() {
+    for (const m of missiles) {
+        finishMissileVisual(m.model);
+        m.active = false;
+    }
+    missiles.length = 0;
+    playerMissiles.length = 0;
+}
+
+/* ---------- missile chase camera ---------- */
+function missileViewLabel(missile) {
+    if (!missile) return 'NO LOCK';
+    if (missile.target && missile.target !== 'player') {
+        return 'LOCK · HOSTILE';
+    }
+    if (missile.target === 'player') return 'INBOUND · PLAYER';
+    return 'BALLISTIC';
+}
+
+function refreshMissileViewBanner(missile) {
+    const targetEl = document.getElementById('missile-view-target');
+    const timeEl = document.getElementById('missile-view-time');
+    if (targetEl) targetEl.textContent = missileViewLabel(missile);
+    if (timeEl) {
+        if (missile && missile.active) {
+            timeEl.textContent = missile.boostTime > 0
+                ? 'BOOST ' + missile.boostTime.toFixed(1) + ' S'
+                : 'BALLISTIC';
+        } else {
+            timeEl.textContent = 'IMPACT';
+        }
+    }
+}
+
+function enterMissileView(missile) {
+    if (!missile) return;
+    missileCamera.missile = missile;
+    missileCamera.linger = 0;
+    missileCamera.lastPos.copy(missile.pos);
+    missileCamera.lastDir.copy(missile.dir);
+
+    document.body.classList.add('missile-view');
+    targetSteer.active = false;
+    resetMouseStick();
+    missilePointer.x = 0;
+    missilePointer.y = 0;
+    refreshMissileViewBanner(missile);
+
+    camera.up.copy(WORLD_UP);
+    _missileCamRight.crossVectors(missile.dir, WORLD_UP);
+    if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
+    _missileCamRight.normalize();
+    _missileCamDesired.copy(missile.pos)
+        .addScaledVector(missile.dir, -5.6)
+        .addScaledVector(_missileCamRight, 3.1)
+        .addScaledVector(WORLD_UP, 1.8);
+    camera.position.copy(_missileCamDesired);
+    _missileCamLook.copy(missile.pos).addScaledVector(missile.dir, 1.5).addScaledVector(WORLD_UP, 0.2);
+    camera.lookAt(_missileCamLook);
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
+}
+
+function exitMissileView() {
+    if (!missileCamera.missile && missileCamera.linger <= 0) return;
+    missileCamera.missile = null;
+    missileCamera.linger = 0;
+    document.body.classList.remove('missile-view');
+
+    camera.up.copy(WORLD_UP);
+    camQuat.copy(aircraft.quaternion);
+    _forward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
+    _tmp.set(0, 2.9, 12.8).applyQuaternion(aircraft.quaternion).add(aircraft.position);
+    camera.position.copy(_tmp);
+    camera.lookAt(_tmp.copy(camera.position).addScaledVector(_forward, 1000));
+    camera.fov = 66;
+    camera.updateProjectionMatrix();
+}
+
+function updateMissileCamera(dt) {
+    const m = missileCamera.missile;
+    if (m && m.active) {
+        missileCamera.lastPos.copy(m.pos);
+        if (m.boostTime > 0) missileCamera.lastDir.copy(m.dir);
+        else missileCamera.lastDir.copy(m.vel).normalize();
+
+        _missileCamRight.crossVectors(missileCamera.lastDir, WORLD_UP);
+        if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
+        _missileCamRight.normalize();
+        _missileCamDesired.copy(m.pos)
+            .addScaledVector(missileCamera.lastDir, -5.6)
+            .addScaledVector(_missileCamRight, 3.1)
+            .addScaledVector(WORLD_UP, 1.8);
+        camera.position.copy(_missileCamDesired);
+        camera.up.copy(WORLD_UP);
+        _missileCamLook.copy(m.pos)
+            .addScaledVector(missileCamera.lastDir, 1.5)
+            .addScaledVector(WORLD_UP, 0.2);
+        camera.lookAt(_missileCamLook);
+        camera.fov += (72 - camera.fov) * Math.min(1, dt * 4);
+        camera.updateProjectionMatrix();
+        refreshMissileViewBanner(m);
+        return;
+    }
+
+    if (missileCamera.linger > 0) {
+        missileCamera.linger -= dt;
+        if (missileCamera.linger <= 0) {
+            exitMissileView();
+            return;
+        }
+        _missileCamRight.crossVectors(missileCamera.lastDir, WORLD_UP);
+        if (_missileCamRight.lengthSq() < 1e-6) _missileCamRight.set(1, 0, 0);
+        _missileCamRight.normalize();
+        _missileCamDesired.copy(missileCamera.lastPos)
+            .addScaledVector(missileCamera.lastDir, -5.6)
+            .addScaledVector(_missileCamRight, 3.1)
+            .addScaledVector(WORLD_UP, 1.8);
+        camera.position.lerp(_missileCamDesired, 1 - Math.exp(-dt * 16));
+        camera.up.copy(WORLD_UP);
+        camera.lookAt(missileCamera.lastPos);
+        refreshMissileViewBanner(null);
+        return;
+    }
+
+    exitMissileView();
+}
+
+function applyMissileSteering(missile, dt) {
+    let yaw =
+        (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) -
+        (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0) +
+        missilePointer.x;
+    let pitch =
+        (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0) -
+        (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) +
+        missilePointer.y;
+    yaw = clamp(yaw, -1, 1);
+    pitch = clamp(pitch, -1, 1);
+    if (Math.abs(yaw) < 1e-4 && Math.abs(pitch) < 1e-4) return;
+
+    if (Math.abs(yaw) > 1e-4) {
+        _missileQuat.setFromAxisAngle(WORLD_UP, -yaw * MISSILE_STEER_RATE * dt);
+        missile.dir.applyQuaternion(_missileQuat).normalize();
+    }
+
+    _missileRight.crossVectors(missile.dir, WORLD_UP);
+    if (_missileRight.lengthSq() < 1e-6) _missileRight.set(1, 0, 0);
+    _missileRight.normalize();
+    if (Math.abs(pitch) > 1e-4) {
+        _missileQuat.setFromAxisAngle(_missileRight, pitch * MISSILE_STEER_RATE * dt);
+        missile.dir.applyQuaternion(_missileQuat).normalize();
+    }
+
+    missile.vel.copy(missile.dir).multiplyScalar(MISSILE_SPEED);
+}
+
+document.getElementById('missile-exit')?.addEventListener('click', exitMissileView);
 
 /* ============================================================
    13. Damage, death, restart, feedback
@@ -3553,6 +4281,7 @@ function damagePlayer(amount, hitPoint) {
 function killPlayer(fromGround = false) {
     if (!gameState.playing) return;
 
+    if (missileCamera.missile || missileCamera.linger > 0) exitMissileView();
     player.hp = 0;
     refreshHealthHud();
     gameState.playing = false;
@@ -3565,6 +4294,7 @@ function killPlayer(fromGround = false) {
 
     clearBulletPool(playerBulletPool);
     clearBulletPool(npcBulletPool);
+    clearMissiles();
 
     _forward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
     playerWreck = {
@@ -3650,6 +4380,7 @@ function showGameOver() {
 }
 
 function restartGame() {
+    if (missileCamera.missile || missileCamera.linger > 0) exitMissileView();
     gameState.playing = true;
     gameState.dead = false;
     gameState.overTimer = 0;
@@ -3685,6 +4416,8 @@ function restartGame() {
 
     clearBulletPool(playerBulletPool);
     clearBulletPool(npcBulletPool);
+    clearMissiles();
+    resetPlayerMissileBays();
     particles = [];
     particleGeometry.setDrawRange(0, 0);
     for (const f of flashPool) {
@@ -3787,6 +4520,11 @@ function applyCameraShake(dt) {
 }
 
 function updateCamera(dt) {
+    if (missileCamera.missile || missileCamera.linger > 0) {
+        updateMissileCamera(dt);
+        return;
+    }
+
     const wreckCam = gameState.dead && playerWreck && playerWreck.falling;
 
     if (gameState.dead && deathCamTime > 0 && !wreckCam) {
@@ -4010,6 +4748,7 @@ const elExplosionFlash = document.getElementById('explosion-flash');
 const elCloudVeil = document.getElementById('cloud-veil');
 const elGameOver = document.getElementById('gameover');
 const elGoKills = document.getElementById('go-kills');
+const elEngineMode = document.getElementById('engine-mode');
 const restartBtn = document.getElementById('restart');
 
 let hudAcc = 1;
@@ -4020,11 +4759,13 @@ function updateHud(dt) {
     hudAcc = 0;
 
     elSpeed.textContent = Math.round(state.speed * 3.6) + ' km/h';
+    elEngineMode.textContent = engineProfile.label.toUpperCase();
     elAlt.textContent = Math.round(aircraft.position.y) + ' m';
     elThrottle.style.width = (state.throttle * 100).toFixed(1) + '%';
     elThrPct.textContent = Math.round(state.throttle * 100) + '%';
 
     refreshHealthHud();
+    syncMissileHud();
     elKills.textContent = player.kills;
 
     elWx.textContent = WEATHER_LABEL[weatherState.current];
@@ -4070,6 +4811,9 @@ renderer.setAnimationLoop(() => {
         updateNpcs(dt);
         updateRegen(dt);
         updatePlayerGuns(dt);
+        updatePlayerMissileBays(dt);
+        updateNpcMissileBays(dt);
+        updateMissiles(dt);
         updateBulletPool(playerBulletPool, dt, hitTestPlayerBullet);
         updateBulletPool(npcBulletPool, dt, hitTestNpcBullet);
     }
@@ -4138,6 +4882,24 @@ window.__flightDebug = {
     },
     get timeOfDay() { return timeOfDay; },
     get npcShotsFired() { return npcShotsFired; },
+    engineProfile,
+    playerLoadout,
+    playerMissileBays,
+    missiles,
+    playerMissiles,
+    firePlayerMissile,
+    spawnMissile,
+    updateMissiles,
+    missileCamera,
+    missilePointer,
+    enterMissileView,
+    exitMissileView,
+    updatePlayerMissileBays,
+    updateNpcMissileBays,
+    resetPlayerMissileBays,
+    isNpcTargetedByPlayerMissile,
+    get maxSpeedKmh() { return MAX_SPEED_KMH; },
+    get boostSpeedKmh() { return BOOST_SPEED_KMH; },
     get pointerLocked() { return pointerLocked; },
     get touchDevice() { return isTouchDevice; },
     get playing() { return gameState.playing; },

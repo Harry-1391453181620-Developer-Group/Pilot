@@ -19,13 +19,14 @@
 <div id="app"></div>
 
 <div id="hud">
-    <div class="hud-row"><span class="label">SPD</span><span class="value" id="speed">500 km/h</span></div>
+    <div class="hud-row"><span class="label">SPD</span><span class="value" id="speed">300 km/h</span></div>
     <div class="hud-row"><span class="label">ALT</span><span class="value" id="alt">1200 m</span></div>
     <div class="hud-row">
         <span class="label">THR</span>
         <div class="bar"><i id="throttle"></i></div>
         <span class="mini" id="thr-pct">50%</span>
     </div>
+    <div class="hud-row"><span class="label">ENG</span><span class="value engine" id="engine-mode">LOW</span></div>
     <div class="hud-sep"></div>
     <div class="hud-row">
         <span class="label">HP</span>
@@ -44,6 +45,12 @@
 <div id="explosion-flash" aria-hidden="true"></div>
 <div id="lightning-flash" aria-hidden="true"></div>
 <div id="cloud-veil" aria-hidden="true"></div>
+
+<div id="missile-view-banner" aria-live="polite">
+    <div class="mv-kicker">AIM-X / MISSILE CAM</div>
+    <div class="mv-line"><strong id="missile-view-target">NO LOCK</strong><span id="missile-view-time">BOOST 12.5 S</span></div>
+    <div class="mv-actions"><span>W A S D / ARROWS steer</span><button id="missile-exit" type="button">EXIT <kbd>ESC</kbd></button></div>
+</div>
 
 <div id="steer-prompt" aria-hidden="true">
     <b>MOVE CURSOR</b> to choose direction &nbsp;·&nbsp; <b>CENTER</b> = level
@@ -73,9 +80,9 @@
     </div>
     <div class="wx-buttons">
         <button class="wx-btn active" data-wx="auto" title="Random weather every 5 min">AUTO</button>
-        <button class="wx-btn" data-wx="clear" title="Clear skies (1)">☀</button>
-        <button class="wx-btn" data-wx="rain"  title="Rain (2)">🌧</button>
-        <button class="wx-btn" data-wx="fog"   title="Heavy fog (3)">🌫</button>
+        <button class="wx-btn" data-wx="clear" title="Clear skies (7)">☀</button>
+        <button class="wx-btn" data-wx="rain"  title="Rain (8)">🌧</button>
+        <button class="wx-btn" data-wx="fog"   title="Heavy fog (9)">🌫</button>
     </div>
 </div>
 
@@ -96,11 +103,20 @@
     <div class="radar-head"><span>RADAR</span><span id="radar-range">4.0 KM</span></div>
     <canvas id="radar-canvas" width="360" height="360"></canvas>
     <div class="radar-foot"><span id="radar-hdg">HDG 000</span><span id="radar-contacts">0 CONTACTS</span></div>
+    <div id="module-strip" aria-label="Aircraft missile bays">
+        <div class="module-head">MISSILE BAYS <span>1–4</span></div>
+        <div class="module-bays" id="missile-bays">
+            <span class="missile-bay empty" id="missile-bay-1">1 EMPTY</span>
+            <span class="missile-bay empty" id="missile-bay-2">2 EMPTY</span>
+            <span class="missile-bay empty" id="missile-bay-3">3 EMPTY</span>
+            <span class="missile-bay empty" id="missile-bay-4">4 EMPTY</span>
+        </div>
+    </div>
 </div>
 
 <div id="hint">
-    <b>CURSOR aims</b> &nbsp;·&nbsp; <b>SPACE</b> fire &nbsp;·&nbsp; <b>W / S</b> throttle &nbsp;·&nbsp;
-    <b>ARROWS</b> fallback &nbsp;·&nbsp; <b>1 2 3</b> weather &nbsp;·&nbsp; <b>R</b> restart
+    <b>CURSOR aims</b> &nbsp;·&nbsp; <b>SPACE</b> guns &nbsp;·&nbsp; <b>1–4</b> missiles &nbsp;·&nbsp;
+    <b>W / S</b> throttle &nbsp;·&nbsp; <b>7 8 9</b> weather &nbsp;·&nbsp; <b>R</b> restart
 </div>
 
 <script type="module" src="main.js"></script>

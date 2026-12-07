@@ -40,6 +40,17 @@ speed, altitude, and health while weather and daylight change around you.
   flight.
 - **Combat** — twin wing-mounted machine guns, infinite ammunition, 1,000 m/s bullets,
   30 damage per hit.
+- **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
+  High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
+  AIM-X missile bay set holds up to four independently reloading rounds (750 damage, 2,500
+  km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays do
+  nothing. Settings chooses the engine and which of the four bays are installed. Only the
+  Extreme profile's fourth NPC carries a missile.
+- **Missile chase camera** — firing a player missile switches to a third-person camera that
+  follows the missile's velocity with a level horizon, shows the airframe, and moves control
+  of the missile to the cursor/WASD/arrow keys. **Esc** or **EXIT** returns to the normal
+  aircraft chase camera; a detonation lingers on the impact for 1.1 s. Normal flight,
+  radar, weather and the aircraft camera are unchanged when no missile view is active.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
   liveries, 250 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
@@ -121,8 +132,11 @@ the ES modules and import map load correctly.
 | A / D | Fallback roll |
 | Q / E | Fallback yaw |
 | Shift / Ctrl | Fallback throttle up / down |
-| 1 / 2 / 3 | Weather: clear / rain / fog |
+| 1 / 2 / 3 / 4 | Launch missile from that loaded bay |
+| 5 / 6 | Reserved for future modules |
+| 7 / 8 / 9 | Weather: clear / rain / fog |
 | 0 | Auto weather cycle |
+| Esc | Exit missile chase camera |
 | R | Restart after mission failure |
 
 The cursor stays visible; there is no click-to-capture or pointer-lock step.
@@ -146,9 +160,9 @@ The lower-left radar is player-centered and heading-up. The four rings are 1 km 
 ```text
 Pilot/
 ├─ index.html          HUD, overlays, import map, settings button
-├─ settings.html       cloud-population and threat-profile settings page
+├─ settings.html       cloud, threat, engine and missile-bay settings page
 ├─ style.css           HUD, settings button, touch controls, responsive layout
-├─ main.js             scene, flight model, weather, clouds, AI, combat, radar
+├─ main.js             scene, flight model, weather, clouds, AI, combat, missiles, radar
 ├─ static-server.js    zero-dependency local server
 ├─ README.md
 └─ LICENSE
@@ -169,6 +183,12 @@ second, +5 NPC regeneration per game minute, and 1200 player HP; only Easy uses 
 `chased`/close-jink state. The profile is read on the next flight load; if the flight page is
 restored from the browser's back/forward cache after a settings change, it detects the mismatch
 and reloads so the new HP/difficulty takes effect.
+
+The **Aircraft Modules** card stores `pilot.engine` (`low` or `high`) and the installed AIM-X
+bays in `pilot.missiles`/`pilot.bays`. The engine changes top speed, boost ceiling and
+acceleration at the next flight load; bays are independent 4.17 s reloads, and the missile HUD
+shows each bay's state. The setting never changes radar range, weather, HP or the normal flight
+camera.
 
 - **No clouds (0%)**: cloud rendering is empty and rain lightning is disabled.
 - **Sparse/Light/Balanced/Full**: progressively raises cloud coverage/density and the number of
@@ -194,6 +214,11 @@ and reloads so the new HP/difficulty takes effect.
 - The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.
+- Missile view builds its camera basis from the missile's velocity yaw/pitch only; the
+  airframe's visual roll is not applied to `camera.up`. The viewed missile keeps its exhaust
+  and trail sprites hidden so they cannot appear as a white square between camera and body.
+- The settings page is a separate document; all values are stored locally and applied on the
+  next flight load. There is no network or backend path.
 - The game is tuned for a 16:9 desktop viewport and also supports phone-sized touch layouts.
 - The static server binds to `127.0.0.1`; it is intended for local development and play.
 - To use the game offline, download Three.js 0.161.0 and update the import map to your local

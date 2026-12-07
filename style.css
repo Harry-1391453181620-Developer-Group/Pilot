@@ -692,6 +692,66 @@ body.touch .wx-btn { min-width: 30px; padding: 5px 6px; }
     box-shadow: inset 0 0 22px rgba(82, 214, 255, 0.14);
 }
 
+#hud .value.engine { color: #83e7ff; }
+
+#module-strip {
+    width: 100%;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(120, 210, 255, 0.18);
+}
+
+.module-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: rgba(180, 232, 255, 0.62);
+    font-size: 7px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    margin-bottom: 4px;
+}
+
+.module-head span { color: #ffcf6b; letter-spacing: 0.08em; }
+
+.module-bays {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.missile-bay {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 3px 4px;
+    border: 1px solid rgba(120, 210, 255, 0.16);
+    border-radius: 3px;
+    color: rgba(178, 205, 219, 0.66);
+    background: rgba(2, 10, 18, 0.55);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 7px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.missile-bay.ready {
+    color: #9df4cb;
+    border-color: rgba(116, 238, 191, 0.34);
+    background: rgba(15, 66, 55, 0.48);
+}
+
+.missile-bay.reload {
+    color: #ffd887;
+    border-color: rgba(255, 202, 105, 0.3);
+    background: rgba(62, 47, 16, 0.5);
+}
+
+.missile-bay.empty { color: rgba(163, 185, 198, 0.4); }
+
 body.touch #radar {
     left: 18px;
     bottom: 150px;
@@ -725,3 +785,72 @@ body.touch .radar-foot { font-size: 7px; }
     body.touch #hud .bar,
     body.touch #hud .bar.hp { width: 38px; }
 }
+
+/* ---------- Missile camera ---------- */
+#missile-view-banner {
+    display: none;
+    position: fixed;
+    top: 18%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(420px, calc(100vw - 40px));
+    padding: 12px 16px;
+    background: rgba(5, 18, 30, 0.78);
+    border: 1px solid rgba(120, 220, 255, 0.44);
+    border-radius: 8px;
+    box-shadow: 0 0 28px rgba(38, 180, 255, 0.13), inset 0 0 22px rgba(38, 180, 255, 0.06);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 9;
+    pointer-events: none;
+}
+body.missile-view #missile-view-banner { display: block; }
+.mv-kicker {
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    margin-bottom: 7px;
+}
+.mv-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+}
+.mv-line strong { color: #ffd66b; font-weight: 600; }
+.mv-line span { color: rgba(232, 246, 255, 0.72); font-size: 11px; }
+.mv-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(120, 210, 255, 0.18);
+    color: rgba(232, 246, 255, 0.62);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+}
+#missile-exit {
+    pointer-events: auto;
+    cursor: pointer;
+    border: 1px solid rgba(120, 220, 255, 0.42);
+    border-radius: 4px;
+    background: rgba(15, 47, 66, 0.72);
+    color: var(--hud);
+    font: inherit;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    padding: 5px 8px;
+}
+#missile-exit kbd { color: var(--accent); font: inherit; }
+#missile-exit:hover, #missile-exit:focus-visible {
+    border-color: var(--accent);
+    background: rgba(39, 94, 120, 0.82);
+    outline: none;
+}
+body.missile-view #steer-prompt,
+body.missile-view #hint { opacity: 0; }
+body.missile-view #crosshair { opacity: 0.62; }
