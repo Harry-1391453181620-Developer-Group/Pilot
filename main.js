@@ -132,7 +132,7 @@ const AIR_DENSITY_SEA = 1.225;
 const J20_WEIGHT_N = J20_MASS_KG * G;
 
 const PLAYER_MAX_HP = extremeDifficulty ? 1200 : 1000;
-const NPC_MAX_HP = 250;
+const NPC_MAX_HP = 1000;
 const PLAYER_RADIUS = 4.8;
 const NPC_RADIUS = 5.2;
 
@@ -2530,12 +2530,6 @@ function resetNpcs() {
         npc.hp = NPC_MAX_HP;
         npc.deadTimer = 0;
         npc.hitTimer = 0;
-        if (npc.missileBay) {
-            npc.missileBay.ammo = 1;
-            npc.missileBay.reload = 0;
-            npc.missileBay.visual.visible = true;
-            npc.missileCooldown = rand(4.0, 7.0);
-        }
         if (styleOrder.length) applyNpcLivery(npc, styleOrder[i % styleOrder.length]);
         npc.bodyMat.emissiveIntensity = 0;
         npc.group.visible = true;
@@ -2555,12 +2549,6 @@ function respawnNpc(npc) {
     npc.hp = NPC_MAX_HP;
     npc.deadTimer = 0;
     npc.hitTimer = 0;
-    if (npc.missileBay) {
-        npc.missileBay.ammo = 1;
-        npc.missileBay.reload = 0;
-        npc.missileBay.visual.visible = true;
-        npc.missileCooldown = rand(4.0, 7.0);
-    }
     applyNpcLivery(npc, pickUnusedNpcStyle(npc));
     npc.group.visible = true;
     npc.bar.sprite.visible = true;
@@ -2638,25 +2626,8 @@ function initNpcs() {
             gunFlash: npcFlash,
             gunFlashTime: 0,
             gunMuzzleLocal: new THREE.Vector3(3.2, -0.22, -2.7),
-            missileBay: null,
-            missileCooldown: rand(4.0, 7.0),
             missileEvading: false
         };
-
-        /* Only Extreme's fourth fighter carries one NPC missile. Hard,
-           Medium and Easy stay gun-only. */
-        if (extremeDifficulty && i === NPC_COUNT - 1) {
-            const visual = makeMissileMesh(0.72);
-            visual.userData.flame.visible = false;
-            visual.position.set(-3.2, -0.52, -1.0);
-            group.add(visual);
-            npc.missileBay = {
-                equipped: true,
-                ammo: 1,
-                reload: 0,
-                visual
-            };
-        }
 
         npcs.push(npc);
     }
@@ -2689,21 +2660,6 @@ function fireNpcBullet(npc) {
     npcShotsFired++;
     npc.fireCooldown = NPC_GUN_INTERVAL;
     npc.gunFlashTime = 0.07;
-}
-
-function fireNpcMissile(npc) {
-    if (!npc.missileBay || !npc.missileBay.equipped || npc.missileBay.ammo <= 0) return;
-
-    _missileOrigin.set(-3.2, -0.52, -1.0)
-        .applyQuaternion(npc.group.quaternion)
-        .add(npc.group.position);
-    _missileForward.copy(_npcToPlayer).normalize();
-
-    spawnMissile('npc', _missileOrigin, _missileForward, 'player');
-    npc.missileBay.ammo = 0;
-    npc.missileBay.reload = MISSILE_RELOAD_SECONDS;
-    npc.missileBay.visual.visible = false;
-    npc.missileCooldown = rand(5.5, 8.0);
 }
 
 function updateFallingNpc(npc, dt) {
@@ -3100,14 +3056,6 @@ function updateNpcs(dt) {
             if (npc.dir.dot(_npcShotDir) > NPC_AIM_DOT) {
                 fireNpcBullet(npc);
             }
-        }
-
-        /* Extreme's fourth fighter carries one missile. It launches only with
-           radar contact and a reasonable forward solution. */
-        if (npc.missileBay && npc.missileBay.ammo > 0 && npc.missileCooldown <= 0 &&
-            npc.radarPlayer && dist > 250 && dist < 3200 &&
-            npc.dir.dot(_npcToPlayer) > 0.35) {
-            fireNpcMissile(npc);
         }
 
         npc.bar.sprite.position.set(
@@ -3800,21 +3748,6 @@ function updatePlayerMissileBays(dt) {
         }
     }
     if (changed) syncMissileHud();
-}
-
-function updateNpcMissileBays(dt) {
-    if (!gameState.playing) return;
-    for (const npc of npcs) {
-        if (!npc.missileBay) continue;
-        npc.missileCooldown = Math.max(0, npc.missileCooldown - dt);
-        if (npc.missileBay.ammo > 0 || npc.missileBay.reload <= 0) continue;
-        npc.missileBay.reload -= dt;
-        if (npc.missileBay.reload <= 0) {
-            npc.missileBay.reload = 0;
-            npc.missileBay.ammo = 1;
-            npc.missileBay.visual.visible = true;
-        }
-    }
 }
 
 function missileTargetInfo(missile) {
@@ -4635,7 +4568,6 @@ renderer.setAnimationLoop(() => {
         updateRegen(dt);
         updatePlayerGuns(dt);
         updatePlayerMissileBays(dt);
-        updateNpcMissileBays(dt);
         updateMissiles(dt);
         updateBulletPool(playerBulletPool, dt, hitTestPlayerBullet);
         updateBulletPool(npcBulletPool, dt, hitTestNpcBullet);
@@ -4714,7 +4646,6 @@ window.__flightDebug = {
     spawnMissile,
     updateMissiles,
     updatePlayerMissileBays,
-    updateNpcMissileBays,
     resetPlayerMissileBays,
     isNpcTargetedByPlayerMissile,
     get maxSpeedKmh() { return MAX_SPEED_KMH; },

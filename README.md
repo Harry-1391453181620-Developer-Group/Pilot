@@ -44,8 +44,8 @@ speed, altitude, and health while weather and daylight change around you.
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   AIM-Σ missile bay set holds up to four independently reloading rounds (750 damage, 2,500
   km/h boost, 12.5 s motor, 4.17 s reload). Keys 1–4 launch a loaded bay; empty bays report
-  EMPTY. Settings chooses the engine and which of the four bays are installed. Only
-  Extreme's fourth NPC carries one AIM-Σ; Hard, Medium and Easy are gun-only.
+  EMPTY. Settings chooses the engine and which of the four bays are installed. NPCs are
+  gun-only at every difficulty; AIM-Σ is a player-only module.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
   liveries, 250 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
