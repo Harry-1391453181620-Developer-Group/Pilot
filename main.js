@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MISSILE_CATALOG, DEFAULT_MISSILE_ID } from './missile-data.js';
+import { readLoadout } from './loadout-data.js';
 
 /* ============================================================
    0. Helpers, constants and DOM
@@ -69,7 +70,6 @@ const STALL_SPEED_KMH = 250;
 
 /* Modular aircraft: engine and missile bays are selected on the settings
    page and applied on the next flight. */
-const LOADOUT_KEY = 'pilot.loadout';
 const ENGINE_PROFILES = {
     low: {
         id: 'low',
@@ -87,36 +87,8 @@ const ENGINE_PROFILES = {
     }
 };
 
-function readLoadout() {
-    const defaults = {
-        version: 1,
-        engine: 'low',
-        missileType: null,
-        bays: [false, false, false, false]
-    };
-    try {
-        const raw = JSON.parse(localStorage.getItem(LOADOUT_KEY) || 'null');
-        if (!raw || typeof raw !== 'object') return defaults;
-        const bays = Array.isArray(raw.bays) ? raw.bays.slice(0, 4) : [];
-        while (bays.length < 4) bays.push(false);
-        return {
-            version: 1,
-            engine: raw.engine === 'high' ? 'high' : 'low',
-            missileType: raw.missileType && MISSILE_CATALOG[raw.missileType]
-                ? raw.missileType
-                : null,
-            bays: bays.map(Boolean)
-        };
-    } catch (_) {
-        return defaults;
-    }
-}
-
 const playerLoadout = readLoadout();
 const engineProfile = ENGINE_PROFILES[playerLoadout.engine] || ENGINE_PROFILES.low;
-const PLAYER_MISSILE_SPEC = playerLoadout.missileType
-    ? MISSILE_CATALOG[playerLoadout.missileType]
-    : null;
 const MAX_SPEED_KMH = engineProfile.maxKmh;
 const BOOST_SPEED_KMH = engineProfile.boostKmh;
 const BOOST_ACCEL_KMH_PER_S = engineProfile.boostAccelKmhPerS;
@@ -159,10 +131,6 @@ const MISSILE_DAMAGE = AIM_X_SPEC.damage;
 const MISSILE_HIT_RADIUS = AIM_X_SPEC.hitRadius;
 const MISSILE_TURN_RATE = AIM_X_SPEC.turnRate;
 const MISSILE_BOOST_SECONDS = AIM_X_SPEC.flightGameMinutes / GAME_MINUTES_PER_SECOND;
-const PLAYER_MISSILE_RELOAD_SECONDS = (PLAYER_MISSILE_SPEC
-    ? PLAYER_MISSILE_SPEC.reloadGameMinutes
-    : AIM_X_SPEC.reloadGameMinutes) / GAME_MINUTES_PER_SECOND;
-const MISSILE_RELOAD_SECONDS = AIM_X_SPEC.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
 const MISSILE_TURN_COST_SECONDS_PER_45 =
     AIM_X_SPEC.turnCostGameMinutesPer45 / GAME_MINUTES_PER_SECOND;
 const PLAYER_BAY_LOCALS = [
@@ -2637,7 +2605,7 @@ function initNpcs() {
             const carrierMount = new THREE.Group();
             carrierMount.position.set(3.15, -0.52, 0.15);
             group.add(carrierMount);
-            carrierVisual = makeMissileMesh(0.55);
+            carrierVisual = makeMissileMesh(0.55, NPC_MISSILE_SPEC);
             carrierVisual.userData.flame.visible = false;
             carrierMount.add(carrierVisual);
         }
@@ -3642,21 +3610,45 @@ const MISSILE_SMOKE_PALETTE = [
     new THREE.Color(0xe4e8ea)
 ];
 
-function makeMissileMesh(scale = 1) {
+function makeMissileMesh(scale = 1, spec = AIM_X_SPEC) {
+    const isSX = spec?.id === 'aim-sx';
+    const length = isSX ? 1.92 : 1.55;
+    const bodyMat = new THREE.MeshStandardMaterial({
+        color: isSX ? 0xbecbd4 : 0xdce7ee,
+        metalness: 0.35,
+        roughness: 0.42
+    });
+    const noseMat = new THREE.MeshStandardMaterial({
+        color: isSX ? 0x111a20 : 0x6b7d8a,
+        metalness: 0.4,
+        roughness: 0.5
+    });
+    const accentMat = new THREE.MeshStandardMaterial({
+        color: isSX ? 0xffb45a : 0x64d8ff,
+        emissive: isSX ? 0x4d2608 : 0x0b3c4d,
+        emissiveIntensity: 0.65,
+        metalness: 0.45,
+        roughness: 0.3
+    });
+
     const group = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 1.55, 10), _missileBodyMat);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, length, 10), bodyMat);
     body.rotation.x = Math.PI / 2;
     group.add(body);
 
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.32, 10), _missileNoseMat);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.32, 10), noseMat);
     nose.rotation.x = -Math.PI / 2;
-    nose.position.z = -0.915;
+    nose.position.z = -(length / 2 + 0.16);
     group.add(nose);
 
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.096, 0.011, 6, 18), accentMat);
+    ring.position.z = -length * 0.24;
+    group.add(ring);
+
     for (let i = 0; i < 4; i++) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.26), _missileBodyMat);
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.26), bodyMat);
         fin.rotation.z = Math.PI / 4;
-        fin.position.z = 0.62;
+        fin.position.z = length / 2 - 0.16;
         fin.rotation.y = i * Math.PI / 2;
         fin.position.x = Math.cos(i * Math.PI / 2) * 0.10;
         fin.position.y = Math.sin(i * Math.PI / 2) * 0.10;
@@ -3665,16 +3657,17 @@ function makeMissileMesh(scale = 1) {
 
     const flame = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTex,
-        color: 0xffad62,
+        color: isSX ? 0xff9b4a : 0xffad62,
         transparent: true,
         opacity: 0.95,
         blending: THREE.AdditiveBlending,
         depthWrite: false
     }));
-    flame.position.z = 0.92;
+    flame.position.z = length / 2 + 0.14;
     flame.scale.setScalar(1.15);
     group.add(flame);
     group.userData.flame = flame;
+    group.userData.specId = spec?.id || null;
     group.scale.setScalar(scale);
     return group;
 }
@@ -3685,9 +3678,9 @@ function finishMissileVisual(group) {
 }
 
 const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
-    const equipped =
-        PLAYER_MISSILE_SPEC !== null &&
-        !!playerLoadout.bays[index];
+    const type = playerLoadout.bays[index];
+    const spec = type ? MISSILE_CATALOG[type] : null;
+    const equipped = !!spec;
     const mount = new THREE.Group();
     mount.position.set(local.x, local.y, local.z);
     aircraft.add(mount);
@@ -3699,13 +3692,15 @@ const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
     pylon.position.z = 0.18;
     mount.add(pylon);
 
-    const visual = makeMissileMesh(0.72);
+    const visual = makeMissileMesh(0.72, spec || AIM_X_SPEC);
     visual.userData.flame.visible = false;
     mount.add(visual);
     visual.visible = equipped;
 
     return {
         index,
+        type,
+        spec,
         equipped,
         ammo: equipped ? 1 : 0,
         reload: 0,
@@ -3721,9 +3716,10 @@ let missileSerial = 0;
 
 function resetPlayerMissileBays() {
     for (const bay of playerMissileBays) {
-        bay.equipped =
-            PLAYER_MISSILE_SPEC !== null &&
-            !!playerLoadout.bays[bay.index];
+        const type = playerLoadout.bays[bay.index];
+        bay.type = type;
+        bay.spec = type ? MISSILE_CATALOG[type] : null;
+        bay.equipped = !!bay.spec;
         bay.ammo = bay.equipped ? 1 : 0;
         bay.reload = 0;
         bay.visual.visible = bay.equipped;
@@ -3754,7 +3750,6 @@ function showModuleMessage(text) {
 }
 
 function syncMissileHud() {
-    const mountedName = PLAYER_MISSILE_SPEC ? PLAYER_MISSILE_SPEC.name : '';
     for (let i = 0; i < playerMissileBays.length; i++) {
         const bay = playerMissileBays[i];
         const el = document.getElementById('missile-bay-' + (i + 1));
@@ -3772,7 +3767,8 @@ function syncMissileHud() {
                 state = 'EMPTY';
             }
         }
-        const typeLabel = bay.equipped && mountedName ? ' ' + mountedName : '';
+        const mountedName = bay.spec ? bay.spec.name : '';
+        const typeLabel = mountedName ? ' ' + mountedName : '';
         el.textContent = (i + 1) + typeLabel + ' ' + state;
         el.setAttribute('aria-label', 'Bay ' + (i + 1) + (typeLabel ? ', ' + mountedName : '') + ', ' + state.toLowerCase());
         el.className = 'missile-bay ' + cls;
@@ -3816,9 +3812,9 @@ function firePlayerMissile(index) {
         .add(aircraft.position);
     _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
 
-    spawnMissile('player', _missileOrigin, _missileForward, target, PLAYER_MISSILE_SPEC);
+    spawnMissile('player', _missileOrigin, _missileForward, target, bay.spec);
     bay.ammo = 0;
-    bay.reload = PLAYER_MISSILE_RELOAD_SECONDS;
+    bay.reload = bay.spec.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
     bay.visual.visible = false;
     syncMissileHud();
     showModuleMessage('BAY ' + (index + 1) + ' AWAY');
@@ -3855,10 +3851,10 @@ function missileTargetInfo(missile) {
     return { position: _missileTargetPos, velocity: _missileTargetVel, radius: NPC_RADIUS };
 }
 
-function spawnMissile(owner, origin, direction, target, spec = PLAYER_MISSILE_SPEC || AIM_X_SPEC) {
+function spawnMissile(owner, origin, direction, target, spec = AIM_X_SPEC) {
     if (missiles.length > 12) return null;
     const missileSpec = spec || AIM_X_SPEC;
-    const model = makeMissileMesh(1);
+    const model = makeMissileMesh(1, missileSpec);
     scene.add(model);
 
     const missile = {
@@ -4752,12 +4748,12 @@ window.__flightDebug = {
     missiles,
     playerMissiles,
     missileTuning: {
-        playerSpec: PLAYER_MISSILE_SPEC,
+        playerSpecs: playerMissileBays.map((bay) => bay.spec),
         npcCarrierSpec: NPC_MISSILE_SPEC,
         npcCarrierIndex: NPC_CARRIER_INDEX,
         catalog: MISSILE_CATALOG,
-        speedKmh: (PLAYER_MISSILE_SPEC || AIM_X_SPEC).speedKmh,
-        turnRate: (PLAYER_MISSILE_SPEC || AIM_X_SPEC).turnRate,
+        speedKmh: AIM_X_SPEC.speedKmh,
+        turnRate: AIM_X_SPEC.turnRate,
         npcEvadeTurnRate: NPC_EVADE_TURN_RATE,
         npcEvadeBankFactor: NPC_EVADE_BANK_FACTOR,
         npcEvadeBankMax: NPC_EVADE_BANK_MAX

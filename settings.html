@@ -144,6 +144,15 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .bay-model:empty::before{content:"—";color:#3f5963}
 .bay-option input:checked ~ .bay-model{color:#9df4cb}
 .bay-option input:checked ~ .bay-label{color:var(--ink)}
+.bay-type{width:100%;margin-top:4px;padding:5px 0 0;border:0;border-top:1px solid rgba(130,185,205,.2);background:transparent;color:#78dff3;font:8px/1.2 "Consolas",monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;appearance:none;border-radius:0}
+.bay-type:hover{color:var(--ink);border-top-color:rgba(100,216,255,.5)}
+.bay-type:focus-visible{outline:1px solid var(--cyan);outline-offset:2px}
+.bay-type option{background:#06141d;color:#d8eef5}
+.bay-option.is-loaded .bay-slot{border-color:rgba(100,216,255,.55);border-left-color:var(--cyan);background:rgba(100,216,255,.07)}
+.bay-option.is-loaded .bay-slot-index{color:#bdf4ff}
+.bay-option.is-loaded .bay-slot-state{color:#78e7c0}
+.bay-option.is-loaded .bay-slot-state::before{content:"LOADED"}
+.bay-option.is-loaded .bay-label{color:var(--ink)}
 .missile-lab{grid-column:1/-1}
 .missile-workbench{display:grid;grid-template-columns:224px minmax(0,1fr) 316px;gap:14px;align-items:stretch}
 .missile-catalog,.missile-stage,.missile-readout{position:relative;min-width:0;border:1px solid rgba(130,185,205,.18);background:rgba(3,14,21,.32)}
@@ -311,32 +320,44 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
             <button type="button" class="bay-action" id="clear-all">Clear all</button>
           </div>
           <div class="bay-grid">
-            <label class="bay-option">
-              <input type="checkbox" data-bay="0" aria-label="Mount a missile in bay 1">
+            <div class="bay-option" data-bay-card="0">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">01</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 1</span>
-              <span class="bay-model" data-bay-model="0"></span>
-            </label>
-            <label class="bay-option">
-              <input type="checkbox" data-bay="1" aria-label="Mount a missile in bay 2">
+              <select class="bay-type" data-bay-type="0" aria-label="Bay 1 missile type">
+                <option value="">EMPTY</option>
+                <option value="aim-x">AIM-Σ</option>
+                <option value="aim-sx">AIM-ΣX</option>
+              </select>
+            </div>
+            <div class="bay-option" data-bay-card="1">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">02</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 2</span>
-              <span class="bay-model" data-bay-model="1"></span>
-            </label>
-            <label class="bay-option">
-              <input type="checkbox" data-bay="2" aria-label="Mount a missile in bay 3">
+              <select class="bay-type" data-bay-type="1" aria-label="Bay 2 missile type">
+                <option value="">EMPTY</option>
+                <option value="aim-x">AIM-Σ</option>
+                <option value="aim-sx">AIM-ΣX</option>
+              </select>
+            </div>
+            <div class="bay-option" data-bay-card="2">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">03</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 3</span>
-              <span class="bay-model" data-bay-model="2"></span>
-            </label>
-            <label class="bay-option">
-              <input type="checkbox" data-bay="3" aria-label="Mount a missile in bay 4">
+              <select class="bay-type" data-bay-type="2" aria-label="Bay 3 missile type">
+                <option value="">EMPTY</option>
+                <option value="aim-x">AIM-Σ</option>
+                <option value="aim-sx">AIM-ΣX</option>
+              </select>
+            </div>
+            <div class="bay-option" data-bay-card="3">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">04</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 4</span>
-              <span class="bay-model" data-bay-model="3"></span>
-            </label>
+              <select class="bay-type" data-bay-type="3" aria-label="Bay 4 missile type">
+                <option value="">EMPTY</option>
+                <option value="aim-x">AIM-Σ</option>
+                <option value="aim-sx">AIM-ΣX</option>
+              </select>
+            </div>
           </div>
-          <p class="module-note">Four single-round bays reload independently every 10 game minutes. Keys 1–4 launch. Bay state is independent of the selected missile; choosing a type does not auto-load it.</p>
+          <p class="module-note">Each bay independently mounts an AIM-Σ or AIM-ΣX. Four single-round bays reload every 10 game minutes; keys 1–4 launch. Selecting a catalog missile only changes the preview — it does not auto-load a bay.</p>
         </fieldset>
       </div>
 
@@ -353,11 +374,11 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
       </div>
       <div class="missile-workbench">
         <div class="missile-catalog">
-          <div class="lab-kicker">Type select · bay payload</div>
-          <div class="missile-list" role="listbox" aria-label="Missile type">
+          <div class="lab-kicker">Type select · preview</div>
+          <div class="missile-list" role="listbox" aria-label="Missile preview type">
             <button type="button" class="missile-item is-selected" data-missile="none" role="option" aria-selected="true">
               <span class="mi-index">00</span>
-              <span class="mi-copy"><b>Guns only</b><small>No bay payload</small></span>
+              <span class="mi-copy"><b>No preview</b><small>Bay loadout unchanged</small></span>
               <span class="mi-state" id="state-none">ACTIVE</span>
             </button>
             <button type="button" class="missile-item" data-missile="aim-x" role="option" aria-selected="false">
@@ -371,7 +392,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <span class="mi-state" id="state-aim-sx">READY</span>
             </button>
           </div>
-          <p class="lab-note">The bay payload is independent of the airframe. Selecting a missile does not auto-load it; choose slots below.</p>
+          <p class="lab-note">The catalog only previews a round. Each bay above chooses AIM-Σ, AIM-ΣX or EMPTY independently.</p>
           <div class="card-foot"><span>CATALOG · 2 MISSILES</span><span id="catalog-state">NO ORDNANCE</span></div>
         </div>
 
@@ -419,6 +440,7 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 <script type="module">
 import * as THREE from 'three';
 import { MISSILE_CATALOG, missileMetrics } from './missile-data.js';
+import { readLoadout, writeLoadout } from './loadout-data.js';
 
 const CLOUD_KEY='pilot.cloudAmount';
 const DIFFICULTY_KEY='pilot.difficulty';
@@ -488,10 +510,9 @@ buttons.forEach(b=>b.addEventListener('click',()=>saveCloud(Number(b.dataset.amo
 difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficulty(input.value)));
 
 /* Aircraft modules */
-const LOADOUT_KEY='pilot.loadout';
 const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
-const bayInputs=[...document.querySelectorAll('[data-bay]')];
-const bayModels=[...document.querySelectorAll('[data-bay-model]')];
+const bayTypes=[...document.querySelectorAll('[data-bay-type]')];
+const bayCards=[...document.querySelectorAll('[data-bay-card]')];
 const missileButtons=[...document.querySelectorAll('[data-missile]')];
 const equipAll=document.getElementById('equip-all');
 const clearAll=document.getElementById('clear-all');
@@ -511,19 +532,7 @@ const stateNone=document.getElementById('state-none');
 const stateAimX=document.getElementById('state-aim-x');
 const stateAimSX=document.getElementById('state-aim-sx');
 
-function normaliseLoadout(raw){
-  const source=raw&&typeof raw==='object'?raw:{};
-  const bays=Array.isArray(source.bays)?source.bays.slice(0,4):[];
-  while(bays.length<4)bays.push(false);
-  return {
-    version:1,
-    engine:source.engine==='high'?'high':'low',
-    missileType:source.missileType&&Object.hasOwn(MISSILE_CATALOG,source.missileType)?source.missileType:null,
-    bays:bays.map(Boolean)
-  };
-}
-let loadout=normaliseLoadout(null);
-try{loadout=normaliseLoadout(JSON.parse(localStorage.getItem(LOADOUT_KEY)||'null'));}catch(_){}
+let loadout=readLoadout();
 
 function formatMinutes(minutes){
   const whole=Math.max(0,minutes);
@@ -535,10 +544,8 @@ function formatSeconds(seconds){
   return (Math.round(seconds*100)/100).toFixed(seconds<10?2:1);
 }
 function updateBayAvailability(){
-  const hasMissile=!!loadout.missileType;
-  bayInputs.forEach(input=>{input.disabled=!hasMissile;});
-  equipAll.disabled=!hasMissile;
-  clearAll.disabled=!hasMissile;
+  equipAll.disabled=!loadout.missileType;
+  clearAll.disabled=!loadout.bays.some(Boolean);
 }
 function renderMissileReadout(){
   const spec=loadout.missileType?MISSILE_CATALOG[loadout.missileType]:null;
@@ -549,11 +556,11 @@ function renderMissileReadout(){
   });
   if(!spec){
     missileName.textContent='No ordnance';
-    missileRole.textContent='Bay payload empty. The aircraft keeps its two internal machine guns.';
+    missileRole.textContent='No missile selected for preview. Each bay keeps its own mounted type.';
     readoutCode.textContent='—';
-    missileStats.innerHTML=Array.from({length:12},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
-    missileCost.textContent='Select a missile to see its full flight envelope.';
-    catalogState.textContent='NO ORDNANCE';
+    missileStats.innerHTML=Array.from({length:16},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
+    missileCost.textContent='Select a missile to inspect its airframe; every bay can mount either type independently.';
+    catalogState.textContent='NO PREVIEW';
     previewStatus.textContent='NO ORDNANCE';
     stageIndex.textContent='00';
     stageTitle.textContent='GUNS / PREVIEW';
@@ -599,46 +606,46 @@ function renderMissileReadout(){
 }
 function renderLoadout(){
   engineInputs.forEach(input=>{input.checked=input.value===loadout.engine;});
-  const mountedName=loadout.missileType?MISSILE_CATALOG[loadout.missileType].name:'';
-  bayInputs.forEach((input,index)=>{
-    input.checked=!!loadout.bays[index];
-    const model=bayModels[index];
-    if(model)model.textContent=input.checked&&mountedName?mountedName:'';
+  bayTypes.forEach((select,index)=>{
+    select.value=loadout.bays[index]||'';
+    const loaded=!!select.value;
+    bayCards[index].classList.toggle('is-loaded',loaded);
+    const name=loaded?MISSILE_CATALOG[select.value].name:'';
+    select.setAttribute('aria-label','Bay '+(index+1)+' missile type, '+(name||'empty'));
   });
   updateBayAvailability();
-  const count=loadout.bays.filter(Boolean).length;
-  const missileName=loadout.missileType?MISSILE_CATALOG[loadout.missileType].name:'';
-  loadoutValue.textContent=loadout.missileType
-    ?count+' BAY'+(count===1?'':'S')+' · '+missileName
+  const mounted=loadout.bays.filter(Boolean);
+  const names=[...new Set(mounted.map(id=>MISSILE_CATALOG[id].name))];
+  loadoutValue.textContent=mounted.length
+    ?mounted.length+' BAY'+(mounted.length===1?'':'S')+' · '+names.join(' / ')
     :'GUNS ONLY';
   renderMissileReadout();
 }
 function saveLoadout(){
   loadout={
-    version:1,
+    version:2,
     engine:engineInputs.find(input=>input.checked)?.value||'low',
     missileType:loadout.missileType,
-    bays:bayInputs.map(input=>!!loadout.missileType&&input.checked)
+    bays:bayTypes.map(select=>MISSILE_CATALOG[select.value]?select.value:null)
   };
   try{
-    localStorage.setItem(LOADOUT_KEY,JSON.stringify(loadout));
+    writeLoadout(loadout);
     setStatus('SAVED · MODULES');
   }catch(_){setStatus('STORAGE UNAVAILABLE');}
   renderLoadout();
 }
 function selectMissile(id){
   loadout.missileType=MISSILE_CATALOG[id]?id:null;
-  if(!loadout.missileType)bayInputs.forEach(input=>{input.checked=false;});
   saveLoadout();
-  if(loadout.missileType)setStatus('SELECTED · '+MISSILE_CATALOG[loadout.missileType].name);
+  if(loadout.missileType)setStatus('PREVIEW · '+MISSILE_CATALOG[loadout.missileType].name);
 }
-function setAllBays(value){
-  if(!loadout.missileType)return;
-  bayInputs.forEach(input=>{input.checked=value;});
+function setAllBays(type){
+  if(type&&!loadout.missileType)return;
+  bayTypes.forEach(select=>{select.value=type?loadout.missileType:'';});
   saveLoadout();
 }
 engineInputs.forEach(input=>input.addEventListener('change',saveLoadout));
-bayInputs.forEach(input=>input.addEventListener('change',saveLoadout));
+bayTypes.forEach(select=>select.addEventListener('change',saveLoadout));
 missileButtons.forEach(button=>button.addEventListener('click',()=>selectMissile(button.dataset.missile)));
 equipAll.addEventListener('click',()=>setAllBays(true));
 clearAll.addEventListener('click',()=>setAllBays(false));
