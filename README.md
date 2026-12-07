@@ -53,7 +53,9 @@ speed, altitude, and health while weather and daylight change around you.
     300 km/h/s glide, 4 m fuse. It uses the same 1-game-minute-per-45° guidance budget.
 
   Keys 1–4 launch a loaded bay; empty bays report EMPTY. Settings chooses the engine, the
-  active missile type, and which of the four bays are installed. The catalog previews the
+  active missile type, and which of the four bays are installed. Every loaded bay shows the
+  mounted model in Settings and in the flight HUD (for example `1 AIM-ΣX READY` or
+  `1 AIM-ΣX 10:00` while reloading). The catalog previews the
   selected round as a live Three.js model and shows only the shared flight, damage, speed,
   acceleration, glide, turn, 45°-turn, radius, lateral-load, turn-cost, budget and hit-radius
   data. Bay load, guidance and motor are intentionally omitted because they are identical

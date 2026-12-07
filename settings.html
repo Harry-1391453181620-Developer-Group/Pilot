@@ -140,6 +140,9 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
 .bay-option input:checked ~ .bay-slot .bay-slot-state{color:#78e7c0}
 .bay-option input:checked ~ .bay-slot .bay-slot-state::before{content:"LOADED"}
 .bay-label{font:9px/1 "Consolas",monospace;letter-spacing:.16em;color:#6e8b96}
+.bay-model{min-height:9px;font:8px/1.1 "Consolas",monospace;letter-spacing:.12em;color:#78dff3;text-transform:uppercase}
+.bay-model:empty::before{content:"—";color:#3f5963}
+.bay-option input:checked ~ .bay-model{color:#9df4cb}
 .bay-option input:checked ~ .bay-label{color:var(--ink)}
 .missile-lab{grid-column:1/-1}
 .missile-workbench{display:grid;grid-template-columns:224px minmax(0,1fr) 316px;gap:14px;align-items:stretch}
@@ -312,21 +315,25 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               <input type="checkbox" data-bay="0" aria-label="Mount a missile in bay 1">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">01</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 1</span>
+              <span class="bay-model" data-bay-model="0"></span>
             </label>
             <label class="bay-option">
               <input type="checkbox" data-bay="1" aria-label="Mount a missile in bay 2">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">02</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 2</span>
+              <span class="bay-model" data-bay-model="1"></span>
             </label>
             <label class="bay-option">
               <input type="checkbox" data-bay="2" aria-label="Mount a missile in bay 3">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">03</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 3</span>
+              <span class="bay-model" data-bay-model="2"></span>
             </label>
             <label class="bay-option">
               <input type="checkbox" data-bay="3" aria-label="Mount a missile in bay 4">
               <span class="bay-slot" aria-hidden="true"><span class="bay-slot-index">04</span><span class="bay-slot-state"></span></span>
               <span class="bay-label">BAY 4</span>
+              <span class="bay-model" data-bay-model="3"></span>
             </label>
           </div>
           <p class="module-note">Four single-round bays reload independently every 10 game minutes. Keys 1–4 launch. Bay state is independent of the selected missile; choosing a type does not auto-load it.</p>
@@ -484,6 +491,7 @@ difficultyInputs.forEach(input=>input.addEventListener('change',()=>saveDifficul
 const LOADOUT_KEY='pilot.loadout';
 const engineInputs=[...document.querySelectorAll('input[name="engine"]')];
 const bayInputs=[...document.querySelectorAll('[data-bay]')];
+const bayModels=[...document.querySelectorAll('[data-bay-model]')];
 const missileButtons=[...document.querySelectorAll('[data-missile]')];
 const equipAll=document.getElementById('equip-all');
 const clearAll=document.getElementById('clear-all');
@@ -591,7 +599,12 @@ function renderMissileReadout(){
 }
 function renderLoadout(){
   engineInputs.forEach(input=>{input.checked=input.value===loadout.engine;});
-  bayInputs.forEach((input,index)=>{input.checked=!!loadout.bays[index];});
+  const mountedName=loadout.missileType?MISSILE_CATALOG[loadout.missileType].name:'';
+  bayInputs.forEach((input,index)=>{
+    input.checked=!!loadout.bays[index];
+    const model=bayModels[index];
+    if(model)model.textContent=input.checked&&mountedName?mountedName:'';
+  });
   updateBayAvailability();
   const count=loadout.bays.filter(Boolean).length;
   const missileName=loadout.missileType?MISSILE_CATALOG[loadout.missileType].name:'';

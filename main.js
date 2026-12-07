@@ -3754,6 +3754,7 @@ function showModuleMessage(text) {
 }
 
 function syncMissileHud() {
+    const mountedName = PLAYER_MISSILE_SPEC ? PLAYER_MISSILE_SPEC.name : '';
     for (let i = 0; i < playerMissileBays.length; i++) {
         const bay = playerMissileBays[i];
         const el = document.getElementById('missile-bay-' + (i + 1));
@@ -3771,7 +3772,9 @@ function syncMissileHud() {
                 state = 'EMPTY';
             }
         }
-        el.textContent = (i + 1) + ' ' + state;
+        const typeLabel = bay.equipped && mountedName ? ' ' + mountedName : '';
+        el.textContent = (i + 1) + typeLabel + ' ' + state;
+        el.setAttribute('aria-label', 'Bay ' + (i + 1) + (typeLabel ? ', ' + mountedName : '') + ', ' + state.toLowerCase());
         el.className = 'missile-bay ' + cls;
     }
 }
