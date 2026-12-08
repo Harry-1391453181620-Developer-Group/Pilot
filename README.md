@@ -53,7 +53,7 @@ speed, altitude, and health while weather and daylight change around you.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   missile bay set holds up to four independently reloading rounds; every bay reloads in
-  10 game minutes. The catalog offers five rounds with deliberately different
+  10 game minutes. The catalog offers six rounds with deliberately different
   trade-offs:
   - **AIM-Σ** — 750 damage, 1,250 km/h boost, 800 km/h/s acceleration, 1.95 rad/s turn,
     15 game-minute motor, 250 km/h/s glide, 6 m fuse. Every cumulative
@@ -74,19 +74,30 @@ speed, altitude, and health while weather and daylight change around you.
     turn (0.25 s per 45°), only a 6 game-minute motor, 420 km/h/s glide,
     3.2 m fuse, 1.25 game-minute cost per 45° and a 216° turn budget. It is a close-range
     snap-shot round with almost no margin after a miss.
+  - **AIM-ΣG "Guardian"** — a hard-kill anti-missile interceptor, not an aircraft killer.
+    0 aircraft damage; 4,800 km/h boost, 2,200 km/h/s acceleration, 4.6 rad/s turn
+    (0.17 s per 45°), 8 game-minute motor, 5 m fuse and a 360° turn budget. It only
+    launches when an enemy missile is already locked onto its launcher, and its target is
+    the nearest such incoming missile. A hit destroys that missile; it never damages an
+    aircraft, so it cannot substitute for an attack round.
 
-  All five rounds share the same **10-game-minute bay reload**.
+  All six rounds share the same **10-game-minute bay reload**.
 
-  Keys 1–4 launch the loaded round from that bay; empty bays report EMPTY. Settings chooses the
-  engine and gives **each bay its own type selector**, so one bay can carry AIM-Σ while another
-  carries AIM-ΣH. Every loaded bay shows its own mounted model in Settings and in the flight HUD
-  (for example `1 AIM-Σ READY`, `2 AIM-ΣH READY`, or `1 AIM-ΣD 10:00` while reloading). The
-  catalog is a preview only: it lists all five rounds, renders the chosen one as a live Three.js
-  model and shows flight time, damage, speed, acceleration, glide, turn, 45°-turn,
-  radius, lateral-load, turn-cost, budget and hit-radius data. Selecting a catalog row does not
-  auto-load or change any bay. Guidance, motor and bay reload are omitted because every round
-  shares them; bay load also stays omitted. On Extreme only, NPC #4
-  carries one AIM-ΣX (300 damage, 10 game-minute reload); the other NPCs remain gun-only.
+  Keys 1–4 launch the loaded round from that bay; empty bays report EMPTY. A defensive bay
+  reports `NO INCOMING` and keeps its round when no missile is locked onto the player. Settings
+  chooses the engine and gives **each bay its own type selector**, so one bay can carry AIM-Σ
+  while another carries AIM-ΣH or AIM-ΣG. Every loaded bay shows its own mounted model in
+  Settings and in the flight HUD (for example `1 AIM-Σ READY`, `2 AIM-ΣH READY`, or
+  `1 AIM-ΣG 10:00` while reloading). The catalog is a preview only: it lists all six rounds,
+  renders the chosen one as a live Three.js model and shows flight time, damage, speed,
+  acceleration, glide, turn, 45°-turn, radius, lateral-load, turn-cost, budget and hit-radius
+  data. Selecting a catalog row does not auto-load or change any bay. Guidance, motor and bay
+  reload are omitted because every round shares them; bay load also stays omitted.
+  **NPC carriers:** Hard gives one NPC two bays; Extreme gives two NPCs two bays each. Each
+  carrier draws two distinct types from the full six-round catalog at spawn (so a carrier can
+  draw AIM-ΣG), and each bay reloads independently in 10 game minutes. NPC defensive bays fire
+  at the nearest player missile locked onto that NPC; NPC attack bays fire only after their
+  1.5 km radar detects the player. All other NPCs remain gun-only.
 - **NPC duel fighters** — three randomly spawned fighters (four on Extreme) painted in the
   same original gray airframe paint as the player, 1,000 HP, one gun, 25 damage per hit,
   and a maximum of two shots per second (four
@@ -183,7 +194,7 @@ the ES modules and import map load correctly.
 | A / D | Fallback roll |
 | Q / E | Fallback yaw |
 | Shift / Ctrl | Fallback throttle up / down |
-| 1 / 2 / 3 / 4 | Launch missile from that loaded bay |
+| 1 / 2 / 3 / 4 | Launch missile from that loaded bay (AIM-ΣG launches only at an incoming missile) |
 | 7 / 8 / 9 | Weather: clear / rain / fog |
 | 0 | Auto weather cycle |
 | R | Restart after mission failure |
@@ -232,20 +243,20 @@ The same page's **Threat profile** stores `pilot.difficulty` (`easy`, `medium`, 
 close to Hard with slower turns and gentler evasions, and Hard is the aggressive profile between
 Medium and Extreme — faster reversals and shorter states, with no forward-view/standoff
 readability constraints. Extreme adds a fourth fighter, a 700 km/h ceiling, four shots per
-second, one AIM-ΣX carrier (300 damage, 10 game-minute reload), +5 NPC regeneration per game
-minute, and 1200 player HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load; if the flight page is
+second, two two-bay missile carriers with random distinct types (Hard has one), +5 NPC
+regeneration per game minute, and 1200 player HP; only Easy uses the `chased`/close-jink state. The profile is read on the next flight load; if the flight page is
 restored from the browser's back/forward cache after a settings change, it detects the mismatch
 and reloads so the new HP/difficulty takes effect.
 
 The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
-`{ version: 2, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d', bays: [null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d', ...] }`.
+`{ version: 2, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d' | 'aim-g', bays: [null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d' | 'aim-g', ...] }`.
 `missileType` is only the current catalog preview; the four `bays` entries are the authoritative
 mounted types, so a mixed loadout such as `['aim-x', 'aim-sx', 'aim-h', 'aim-d']` is valid. Version 1
 objects (`missileType` plus four booleans) are migrated automatically: every `true` bay inherits the
 old mount type and every `false` bay becomes empty. The engine changes top speed, boost ceiling and
 acceleration at the next flight load; all bays reload in 10 game minutes, each using its own
 missile motor/flight envelope, and the HUD shows each bay's own type
-and state. Settings presents four per-bay type selectors (EMPTY plus all five catalog rounds);
+and state. Settings presents four per-bay type selectors (EMPTY plus all six catalog rounds);
 Equip all copies the current catalog preview into all four slots, and Clear all empties them. The
 **Missile Catalog** is independent of bay loadout and only previews a round as a live Three.js
 model. The readout shows flight time, damage, boost speed/acceleration, glide

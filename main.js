@@ -264,11 +264,11 @@ const NPC_HARD_BANK_FACTOR = extremeDifficulty ? 1.35 : (difficulty === 'hard' ?
 const NPC_HARD_BANK_MAX = extremeDifficulty ? 0.98 : (difficulty === 'hard' ? 0.96 : 0.72);
 const NPC_EVADE_BANK_FACTOR = 1.75;
 const NPC_EVADE_BANK_MAX = 1.25;
-const NPC_MISSILE_SPEC = MISSILE_CATALOG['aim-sx'];
-const NPC_CARRIER_INDEX = extremeDifficulty ? 3 : -1;
-const NPC_MISSILE_RELOAD_SECONDS =
-    NPC_MISSILE_SPEC.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
+const NPC_BAY_COUNT = 2;
+const NPC_CARRIER_INDICES = difficulty === 'hard' ? [2] : (extremeDifficulty ? [2, 3] : []);
+const NPC_CARRIER_INDEX = NPC_CARRIER_INDICES[0] ?? -1; /* debug/compat */
 const NPC_MISSILE_FIRE_RANGE = 3000;
+const NPC_MISSILE_LAUNCH_COOLDOWN = 0.9;
 const NPC_EVADE_SPEED_RESPONSE = 2.80;
 const NPC_EVADE_TURN_RATE = 4.20;
 const NPC_BULLET_COUNT = 240;
@@ -2473,6 +2473,7 @@ function resetNpcCombat(npc, initial) {
     npc.gunFlashTime = 0;
     npc.radarContacts = 0;
     npc.radarPlayer = false;
+    npc.missileLaunchCooldown = 0;
     if (npc.gunFlash) npc.gunFlash.visible = false;
 }
 
@@ -2577,11 +2578,7 @@ function resetNpcs() {
         npc.hp = NPC_MAX_HP;
         npc.deadTimer = 0;
         npc.hitTimer = 0;
-        if (npc.hasMissile) {
-            npc.missileAmmo = 1;
-            npc.missileReload = 0;
-            if (npc.missileVisual) npc.missileVisual.visible = true;
-        }
+        resetNpcMissileBays(npc, true);
         if (styleOrder.length) applyNpcLivery(npc, styleOrder[i % styleOrder.length]);
         npc.bodyMat.emissiveIntensity = 0;
         npc.group.visible = true;
@@ -2601,11 +2598,7 @@ function respawnNpc(npc) {
     npc.hp = NPC_MAX_HP;
     npc.deadTimer = 0;
     npc.hitTimer = 0;
-    if (npc.hasMissile) {
-        npc.missileAmmo = 1;
-        npc.missileReload = 0;
-        if (npc.missileVisual) npc.missileVisual.visible = true;
-    }
+    resetNpcMissileBays(npc, false);
     applyNpcLivery(npc, pickUnusedNpcStyle(npc));
     npc.group.visible = true;
     npc.bar.sprite.visible = true;
@@ -2636,13 +2629,17 @@ function initNpcs() {
         npcFlash.visible = false;
         group.add(npcFlash);
 
-        /* Extreme flights carry one AIM-ΣX internally; no bay is rendered. */
-        let carrierVisual = null;
-        if (i === NPC_CARRIER_INDEX) {
-            const carrierMount = new THREE.Group();
-            carrierMount.position.set(2.2, -0.38, 0.25);
-            group.add(carrierMount);
-            carrierVisual = carrierMount;
+        /* Carriers keep two internal bays. The mounts are invisible: only the
+           missile that actually leaves the bay is rendered. */
+        const carrier = NPC_CARRIER_INDICES.includes(i);
+        const carrierMounts = [];
+        if (carrier) {
+            for (let bayIndex = 0; bayIndex < NPC_BAY_COUNT; bayIndex++) {
+                const carrierMount = new THREE.Group();
+                carrierMount.position.set(bayIndex === 0 ? 2.2 : -2.2, -0.38, 0.25);
+                group.add(carrierMount);
+                carrierMounts.push(carrierMount);
+            }
         }
 
         const npc = {
@@ -2677,10 +2674,12 @@ function initNpcs() {
             gunFlashTime: 0,
             gunMuzzleLocal: new THREE.Vector3(2.65, -0.12, -1.85),
             missileEvading: false,
-            hasMissile: i === NPC_CARRIER_INDEX,
-            missileAmmo: i === NPC_CARRIER_INDEX ? 1 : 0,
-            missileReload: 0,
-            missileVisual: carrierVisual
+            carrier,
+            hasMissile: carrier,
+            missileBays: [],
+            missileMounts: carrierMounts,
+            missileVisual: carrierMounts[0] || null,
+            missileLaunchCooldown: 0
         };
 
         npcs.push(npc);
@@ -2716,24 +2715,100 @@ function fireNpcBullet(npc) {
     npc.gunFlashTime = 0.07;
 }
 
-function fireNpcMissile(npc) {
-    if (!npc.hasMissile || npc.missileAmmo <= 0 || npc.missileReload > 0) return;
-    if (gameState.dead || !gameState.playing) return;
-    if (npc.missileVisual) {
-        npc.missileVisual.getWorldPosition(_npcMissileOrigin);
+function pickNpcMissileTypes(count) {
+    const types = Object.keys(MISSILE_CATALOG);
+    for (let i = types.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [types[i], types[j]] = [types[j], types[i]];
+    }
+    return types.slice(0, count);
+}
+
+function rollNpcMissileBays(npc) {
+    const types = pickNpcMissileTypes(NPC_BAY_COUNT);
+    npc.missileBays = types.map((type, index) => ({
+        index,
+        type,
+        spec: MISSILE_CATALOG[type],
+        ammo: 1,
+        reload: 0,
+        mount: npc.missileMounts[index] || null
+    }));
+}
+
+function resetNpcMissileBays(npc, reroll) {
+    if (!npc.carrier) {
+        npc.hasMissile = false;
+        npc.missileBays = [];
+        return;
+    }
+    if (reroll || npc.missileBays.length !== NPC_BAY_COUNT) rollNpcMissileBays(npc);
+    for (const bay of npc.missileBays) {
+        bay.ammo = 1;
+        bay.reload = 0;
+    }
+    npc.hasMissile = true;
+    npc.missileLaunchCooldown = 0;
+}
+
+function npcReadyBay(npc, defensive) {
+    for (const bay of npc.missileBays) {
+        if (bay.ammo > 0 && bay.reload <= 0 && !!bay.spec.defensive === defensive) return bay;
+    }
+    return null;
+}
+
+function npcIncomingMissile(npc) {
+    let best = null;
+    let bestD2 = Infinity;
+    for (const m of missiles) {
+        if (!m.active || m.owner !== 'player' || m.target !== npc) continue;
+        const d2 = m.pos.distanceToSquared(npc.group.position);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = m;
+        }
+    }
+    return best;
+}
+
+function updateNpcMissileBays(npc, dt) {
+    for (const bay of npc.missileBays) {
+        if (bay.ammo > 0 || bay.reload <= 0) continue;
+        bay.reload = Math.max(0, bay.reload - dt);
+        if (bay.reload <= 0) bay.ammo = 1;
+    }
+}
+
+function fireNpcMissile(npc, bay, target = 'player') {
+    if (!bay || bay.ammo <= 0 || bay.reload > 0) return false;
+    if (gameState.dead || !gameState.playing) return false;
+    if (bay.mount) {
+        bay.mount.getWorldPosition(_npcMissileOrigin);
     } else {
         _npcMissileOrigin.copy(npc.group.position);
     }
-    const dist = npc.group.position.distanceTo(aircraft.position);
-    const leadTime = dist / (NPC_MISSILE_SPEC.speedKmh * KMH);
-    _npcMissileDir.copy(aircraft.position)
-        .addScaledVector(_playerVel, leadTime)
-        .sub(_npcMissileOrigin)
-        .normalize();
-    spawnMissile('npc', _npcMissileOrigin, _npcMissileDir, 'player', NPC_MISSILE_SPEC);
-    npc.missileAmmo = 0;
-    npc.missileReload = NPC_MISSILE_RELOAD_SECONDS;
-    if (npc.missileVisual) npc.missileVisual.visible = false;
+
+    if (target && target.isMissile) {
+        const dist = _npcMissileOrigin.distanceTo(target.pos);
+        const leadTime = dist / Math.max(1, target.speed);
+        _npcMissileDir.copy(target.pos)
+            .addScaledVector(target.vel, leadTime)
+            .sub(_npcMissileOrigin)
+            .normalize();
+    } else {
+        const dist = npc.group.position.distanceTo(aircraft.position);
+        const leadTime = dist / (bay.spec.speedKmh * KMH);
+        _npcMissileDir.copy(aircraft.position)
+            .addScaledVector(_playerVel, leadTime)
+            .sub(_npcMissileOrigin)
+            .normalize();
+    }
+
+    spawnMissile('npc', _npcMissileOrigin, _npcMissileDir, target, bay.spec);
+    bay.ammo = 0;
+    bay.reload = bay.spec.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
+    return true;
 }
 
 function updateFallingNpc(npc, dt) {
@@ -3127,17 +3202,23 @@ function updateNpcs(dt) {
 
         /* Radar gate: only a detected player may be fired on. */
         updateNpcRadar(npc);
+        /* Defensive missiles fire first; offensive bays wait for a radar lock. */
+        updateNpcMissileBays(npc, dt);
         if (npc.hasMissile) {
-            if (npc.missileAmmo <= 0 && npc.missileReload > 0) {
-                npc.missileReload = Math.max(0, npc.missileReload - dt);
-                if (npc.missileReload <= 0) {
-                    npc.missileAmmo = 1;
-                    if (npc.missileVisual) npc.missileVisual.visible = true;
+            npc.missileLaunchCooldown = Math.max(0, npc.missileLaunchCooldown - dt);
+            if (npc.missileLaunchCooldown <= 0) {
+                const incoming = npcIncomingMissile(npc);
+                if (incoming && incoming.pos.distanceTo(npc.group.position) < NPC_MISSILE_FIRE_RANGE) {
+                    const defenseBay = npcReadyBay(npc, true);
+                    if (defenseBay && fireNpcMissile(npc, defenseBay, incoming)) {
+                        npc.missileLaunchCooldown = NPC_MISSILE_LAUNCH_COOLDOWN;
+                    }
+                } else if (npc.radarPlayer && dist < NPC_MISSILE_FIRE_RANGE && npc.aiState !== 'break') {
+                    const attackBay = npcReadyBay(npc, false);
+                    if (attackBay && fireNpcMissile(npc, attackBay, 'player')) {
+                        npc.missileLaunchCooldown = NPC_MISSILE_LAUNCH_COOLDOWN;
+                    }
                 }
-            }
-            if (npc.missileAmmo > 0 && npc.radarPlayer &&
-                dist < NPC_MISSILE_FIRE_RANGE && npc.aiState !== 'break') {
-                fireNpcMissile(npc);
             }
         }
         if (npc.aiState === 'attack' && npc.radarPlayer && npc.fireCooldown <= 0 &&
@@ -3815,6 +3896,22 @@ function findNearestNpcTarget() {
     return best;
 }
 
+function findIncomingMissile(target) {
+    const owner = target === 'player' ? 'npc' : 'player';
+    const selfPos = target === 'player' ? aircraft.position : target.group.position;
+    let best = null;
+    let bestD2 = Infinity;
+    for (const m of missiles) {
+        if (!m.active || m.owner !== owner || m.target !== target) continue;
+        const d2 = m.pos.distanceToSquared(selfPos);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = m;
+        }
+    }
+    return best;
+}
+
 function firePlayerMissile(index) {
     if (!gameState.playing || gameState.dead) return;
     const bay = playerMissileBays[index];
@@ -3832,18 +3929,34 @@ function firePlayerMissile(index) {
         return;
     }
 
-    const target = findNearestNpcTarget();
+    const defensive = !!bay.spec.defensive;
+    const target = defensive ? findIncomingMissile('player') : findNearestNpcTarget();
+    if (defensive && !target) {
+        showModuleMessage('BAY ' + (index + 1) + ' NO INCOMING');
+        return;
+    }
+
     _missileOrigin.set(PLAYER_BAY_LOCALS[index].x, PLAYER_BAY_LOCALS[index].y, PLAYER_BAY_LOCALS[index].z)
         .applyQuaternion(aircraft.quaternion)
         .add(aircraft.position);
-    _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
+
+    if (defensive && target && target.isMissile) {
+        const dist = _missileOrigin.distanceTo(target.pos);
+        const leadTime = dist / Math.max(1, target.speed);
+        _missileForward.copy(target.pos)
+            .addScaledVector(target.vel, leadTime)
+            .sub(_missileOrigin)
+            .normalize();
+    } else {
+        _missileForward.set(0, 0, -1).applyQuaternion(aircraft.quaternion);
+    }
 
     spawnMissile('player', _missileOrigin, _missileForward, target, bay.spec);
     bay.ammo = 0;
     bay.reload = bay.spec.reloadGameMinutes / GAME_MINUTES_PER_SECOND;
     bay.visual.visible = false;
     syncMissileHud();
-    showModuleMessage('BAY ' + (index + 1) + ' AWAY');
+    showModuleMessage('BAY ' + (index + 1) + (defensive ? ' INTERCEPT' : ' AWAY'));
 }
 
 function updatePlayerMissileBays(dt) {
@@ -3864,6 +3977,13 @@ function updatePlayerMissileBays(dt) {
 
 function missileTargetInfo(missile) {
     if (!missile.target) return null;
+    if (missile.target.isMissile) {
+        const targetMissile = missile.target;
+        if (!targetMissile.active) return null;
+        _missileTargetPos.copy(targetMissile.pos);
+        _missileTargetVel.copy(targetMissile.vel);
+        return { position: _missileTargetPos, velocity: _missileTargetVel, radius: 1.8 };
+    }
     if (missile.target === 'player') {
         if (gameState.dead || !gameState.playing) return null;
         _missileTargetPos.copy(aircraft.position);
@@ -3886,6 +4006,7 @@ function spawnMissile(owner, origin, direction, target, spec = AIM_X_SPEC) {
     const missile = {
         id: ++missileSerial,
         active: true,
+        isMissile: true,
         owner,
         target,
         spec: missileSpec,
@@ -3919,12 +4040,33 @@ function isNpcTargetedByPlayerMissile(npc) {
     return false;
 }
 
+function neutralizeMissile(target) {
+    if (!target || !target.active) return;
+    target.active = false;
+    const pos = target.pos.clone();
+    target.model.visible = false;
+    finishMissileVisual(target.model);
+    explodeAt(pos, 0.9);
+    spawnParticleBurst(pos, 4, EXPLOSION_PALETTE, 14, 0.55);
+    if (camera.position.distanceTo(pos) < 1800) {
+        cameraShake = Math.max(cameraShake, 0.22);
+        impactFlashAlpha = Math.max(impactFlashAlpha, 0.12);
+    }
+}
+
 function detonateMissile(missile, hitTarget) {
     if (!missile.active) return;
     missile.active = false;
     const pos = missile.pos.clone();
 
-    if (hitTarget) {
+    if (missile.spec.defensive) {
+        /* A hard-kill interceptor never damages aircraft: its only valid
+           target is an incoming missile. */
+        if (hitTarget && missile.target && missile.target.isMissile) {
+            neutralizeMissile(missile.target);
+            if (missile.owner === 'player') showModuleMessage('MISSILE INTERCEPTED');
+        }
+    } else if (hitTarget) {
         if (missile.owner === 'player' && missile.target && missile.target !== 'player' && missile.target.alive) {
             damageNpc(missile.target, missile.spec.damage, pos);
             showHitMarker(missile.target.hp <= 0);
@@ -4811,8 +4953,10 @@ window.__flightDebug = {
     playerMissiles,
     missileTuning: {
         playerSpecs: playerMissileBays.map((bay) => bay.spec),
-        npcCarrierSpec: NPC_MISSILE_SPEC,
+        npcCarrierIndices: NPC_CARRIER_INDICES,
         npcCarrierIndex: NPC_CARRIER_INDEX,
+        npcCarrierBays: npcs.filter((npc) => npc.carrier).map((npc) => npc.missileBays.map((bay) => bay.type)),
+        defenseSpec: MISSILE_CATALOG['aim-g'],
         catalog: MISSILE_CATALOG,
         speedKmh: AIM_X_SPEC.speedKmh,
         turnRate: AIM_X_SPEC.turnRate,

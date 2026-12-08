@@ -31,7 +31,7 @@ const MAX_BODY = 256 * 1024;
 const MAX_RUNS = 200;
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'extreme'];
 /* Keep this set aligned with MISSILE_CATALOG in missile-data.js. */
-const MISSILE_IDS = new Set(['aim-x', 'aim-sx', 'aim-h', 'aim-l', 'aim-d']);
+const MISSILE_IDS = new Set(['aim-x', 'aim-sx', 'aim-h', 'aim-l', 'aim-d', 'aim-g']);
 
 function toInt(value, min, max, fallback = 0) {
     const number = Number(value);

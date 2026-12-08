@@ -697,7 +697,7 @@ function renderMissileReadout(){
   readoutCode.textContent='M-'+String(number).padStart(2,'0')+' / '+spec.id.toUpperCase();
   const stats=[
     ['Flight time','<dd>'+formatMinutes(spec.flightGameMinutes)+' game<small>'+formatSeconds(m.flightRealSeconds)+' s real</small></dd>'],
-    ['Damage','<dd>'+spec.damage+'<small>single warhead</small></dd>'],
+    ['Damage','<dd>'+(spec.defensive?'INTERCEPT':spec.damage)+'<small>'+(spec.defensive?'no aircraft warhead':'single warhead')+'</small></dd>'],
     ['Boost speed','<dd>'+spec.speedKmh.toLocaleString('en-US')+' km/h<small>'+Math.round(m.speedMps)+' m/s</small></dd>'],
     ['Boost accel','<dd>'+spec.accelKmhPerS.toLocaleString('en-US')+' km/h/s<small>'+m.accelMps2.toFixed(1)+' m/s²</small></dd>'],
     ['Glide decel','<dd>'+spec.decelKmhPerS.toLocaleString('en-US')+' km/h/s<small>25 km/h/s when vertical &gt; 25 km/h</small></dd>'],

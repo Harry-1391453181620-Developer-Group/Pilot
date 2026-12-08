@@ -128,6 +128,38 @@ export const MISSILE_CATALOG = {
             flame: 0x9bffcf
         }
     },
+    'aim-g': {
+        id: 'aim-g',
+        name: 'AIM-ΣG',
+        longName: 'AIM-Sigma-G hard-kill interceptor',
+        role: 'Anti-missile interceptor',
+        catalogRole: 'Hard kill · anti-missile',
+        guidance: 'Command midcourse / terminal IR',
+        speedKmh: 4800,
+        accelKmhPerS: 2200,
+        decelKmhPerS: 300,
+        verticalDecelFactor: 0.1,
+        damage: 0,
+        turnRate: 4.6,
+        flightGameMinutes: 8,
+        reloadGameMinutes: 10,
+        hitRadius: 5,
+        turnCostGameMinutesPer45: 1,
+        roundsPerBay: 1,
+        defensive: true,
+        intercept: true,
+        motor: 'Single-stage boost',
+        tradeoff: 'No aircraft warhead. It can only launch at a missile already locked onto its launcher, and it loses the track if that missile is destroyed or runs dry.',
+        visual: {
+            length: 1.62,
+            previewLength: 2.65,
+            body: 0x3b4a57,
+            nose: 0x9fe9ff,
+            accent: 0x70ffd2,
+            accentEmissive: 0x0a3a33,
+            flame: 0x8affdf
+        }
+    },
     'aim-d': {
         id: 'aim-d',
         name: 'AIM-ΣD',
