@@ -45,8 +45,9 @@ speed, altitude, and health while weather and daylight change around you.
   (a 1.4M-triangle J-20-style airframe with 4K textures). It is loaded once, then cloned
   for all aircraft, and a loading overlay stays up until the model is ready. The model is
   normalized to an 8.4 m length; the outer group is controlled by the flight model and an
-  inner group keeps the nose aligned with -Z. The player airframe keeps the GLB's original
-  gray paint and 4K texture; NPCs keep their existing identification liveries. Gun barrels,
+  inner group keeps the nose aligned with -Z. All aircraft keep the GLB's original gray
+  paint and 4K texture; NPC identity now comes from radar contacts, health bars and HUD
+  labels rather than a body tint. Gun barrels,
   missile pylons and bay hardware are intentionally not rendered as separate meshes — only
   projectiles appear when fired.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
@@ -84,8 +85,9 @@ speed, altitude, and health while weather and daylight change around you.
   auto-load or change any bay. Guidance and motor are omitted because they are shared; bay load
   also stays omitted. Reload is shown because it differs by round. On Extreme only, NPC #4
   carries one AIM-ΣX (300 damage, 10 game-minute reload); the other NPCs remain gun-only.
-- **NPC duel fighters** — three randomly spawned fighters (four on Extreme) with distinct
-  liveries, 1,000 HP, one gun, 25 damage per hit, and a maximum of two shots per second (four
+- **NPC duel fighters** — three randomly spawned fighters (four on Extreme) painted in the
+  same original gray airframe paint as the player, 1,000 HP, one gun, 25 damage per hit,
+  and a maximum of two shots per second (four
   per second on Extreme, where their ceiling is 700 km/h). They cycle between attack,
   break, orbit, and re-engage instead of simply chasing or fleeing. After the playability pass
   their agility was raised again: turn rates .70–1.15, bank up to .45 rad and speed response

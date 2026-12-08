@@ -2475,8 +2475,8 @@ function shuffledNpcStyleIndices() {
 function applyNpcLivery(npc, styleIndex) {
     const style = NPC_STYLES[styleIndex];
     npc.styleIndex = styleIndex;
-    npc.bodyMat.color.setHex(style.body).multiplyScalar(1.35);
-    if (npc.trimMat && npc.trimMat !== npc.bodyMat) npc.trimMat.color.setHex(style.trim);
+    /* Keep the airframe on the GLB's original paint; the style index and
+       livery colour only drive radar/explosion accents now. */
     npc.livery.setHex(style.body);
 }
 
@@ -2701,7 +2701,7 @@ function initNpcs() {
     for (let i = 0; i < NPC_COUNT; i++) {
         const styleIndex = styleOrder[i];
         const style = NPC_STYLES[styleIndex];
-        const plane = createAirplane(style.body, style.trim);
+        const plane = createAirplane(0xb9c3cc, 0xe8eef4, false);
         const group = plane.group;
         scene.add(group);
 
