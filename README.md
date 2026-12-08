@@ -3,7 +3,7 @@
 A small, browser-based combat flight simulator built with Three.js. It runs directly from a
 static directory with no build step, package installation, or backend.
 
-You fly a red fighter over an endless ocean, hunt three randomized NPC fighters (four on
+You fly a detailed gray fighter over an endless ocean, hunt three randomized NPC fighters (four on
 Extreme), and manage
 speed, altitude, and health while weather and daylight change around you.
 
@@ -45,9 +45,10 @@ speed, altitude, and health while weather and daylight change around you.
   (a 1.4M-triangle J-20-style airframe with 4K textures). It is loaded once, then cloned
   for all aircraft, and a loading overlay stays up until the model is ready. The model is
   normalized to an 8.4 m length; the outer group is controlled by the flight model and an
-  inner group keeps the nose aligned with -Z. Gun barrels, missile pylons and bay
-  hardware are intentionally not rendered as separate meshes — only projectiles appear
-  when fired.
+  inner group keeps the nose aligned with -Z. The player airframe keeps the GLB's original
+  gray paint and 4K texture; NPCs keep their existing identification liveries. Gun barrels,
+  missile pylons and bay hardware are intentionally not rendered as separate meshes — only
+  projectiles appear when fired.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   missile bay set holds up to four independently reloading rounds; each bay's reload timer is

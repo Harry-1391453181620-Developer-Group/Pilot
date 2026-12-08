@@ -474,7 +474,7 @@ scene.add(ground);
 /* ============================================================
    5. Aircraft factory, player aircraft, guns and lights
    ============================================================ */
-function createAirplane(livery, trim) {
+function createAirplane(livery, trim, tint = true) {
     if (planeTemplate) {
         const g = planeTemplate.clone(true);
         const materials = [];
@@ -489,11 +489,11 @@ function createAirplane(livery, trim) {
             roughness: 0.45,
             metalness: 0.35
         });
-        if (livery !== undefined) {
+        if (tint && livery !== undefined) {
             bodyMat.color.lerp(new THREE.Color(livery), 0.78).multiplyScalar(1.45);
-        }
-        for (const mat of materials) {
-            if (mat !== bodyMat) mat.color.lerp(new THREE.Color(livery ?? 0xffffff), 0.28);
+            for (const mat of materials) {
+                if (mat !== bodyMat) mat.color.lerp(new THREE.Color(livery ?? 0xffffff), 0.28);
+            }
         }
 
         return { group: g, bodyMat, trimMat: bodyMat, materials };
@@ -552,7 +552,7 @@ function createAirplane(livery, trim) {
     return { group: g, bodyMat, trimMat, materials: [bodyMat, trimMat] };
 }
 
-const playerPlane = createAirplane(0xe3452f, 0xf5f7fa);
+const playerPlane = createAirplane(0xb9c3cc, 0xe8eef4, false);
 const aircraft = playerPlane.group;
 aircraft.position.set(0, START_ALT, 0);
 scene.add(aircraft);
