@@ -52,7 +52,7 @@ speed, altitude, and health while weather and daylight change around you.
   projectiles appear when fired.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
-  missile bay set holds up to four independently reloading rounds; every bay reloads in
+  missile bay set holds up to eight independently reloading rounds; every bay reloads in
   10 game minutes. The catalog offers six rounds with deliberately different
   trade-offs:
   - **AIM-Σ** — 750 damage, 1,250 km/h boost, 800 km/h/s acceleration, 1.95 rad/s turn,
@@ -83,11 +83,11 @@ speed, altitude, and health while weather and daylight change around you.
 
   All six rounds share the same **10-game-minute bay reload**.
 
-  Keys 1–4 launch the loaded round from that bay; empty bays report EMPTY. A defensive bay
+  Keys 1–8 launch the loaded round from that bay; empty bays report EMPTY. A defensive bay
   reports `NO INCOMING` and keeps its round when no missile is locked onto the player. Settings
-  chooses the engine and gives **each bay its own type selector**, so one bay can carry AIM-Σ
-  while another carries AIM-ΣH or AIM-ΣG. Every loaded bay shows its own mounted model in
-  Settings and in the flight HUD (for example `1 AIM-Σ READY`, `2 AIM-ΣH READY`, or
+  chooses the engine and gives **each of the eight bays its own type selector**, so one bay can
+  carry AIM-Σ while another carries AIM-ΣH or AIM-ΣG. Every loaded bay shows its own mounted
+  model in Settings and in the flight HUD (for example `1 AIM-Σ READY`, `2 AIM-ΣH READY`, or
   `1 AIM-ΣG 10:00` while reloading). The catalog is a preview only: it lists all six rounds,
   renders the chosen one as a live Three.js model and shows flight time, damage, speed,
   acceleration, glide, turn, 45°-turn, radius, lateral-load, turn-cost, budget and hit-radius
@@ -194,9 +194,9 @@ the ES modules and import map load correctly.
 | A / D | Fallback roll |
 | Q / E | Fallback yaw |
 | Shift / Ctrl | Fallback throttle up / down |
-| 1 / 2 / 3 / 4 | Launch missile from that loaded bay (AIM-ΣG launches only at an incoming missile) |
-| 7 / 8 / 9 | Weather: clear / rain / fog |
-| 0 | Auto weather cycle |
+| 1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 | Launch missile from that loaded bay (AIM-ΣG launches only at an incoming missile) |
+| Z / X / C | Weather: clear / rain / fog |
+| V | Auto weather cycle |
 | R | Restart after mission failure |
 
 The cursor stays visible; there is no click-to-capture or pointer-lock step.
@@ -254,19 +254,19 @@ and reloads so the new HP/difficulty takes effect.
 
 The **Aircraft Modules** card stores a versioned `pilot.loadout` object:
 `{ version: 2, engine: 'low' | 'high', missileType: null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d' | 'aim-g', bays: [null | 'aim-x' | 'aim-sx' | 'aim-h' | 'aim-l' | 'aim-d' | 'aim-g', ...] }`.
-`missileType` is only the current catalog preview; the four `bays` entries are the authoritative
-mounted types, so a mixed loadout such as `['aim-x', 'aim-sx', 'aim-h', 'aim-d']` is valid. Version 1
+`missileType` is only the current catalog preview; the eight `bays` entries are the authoritative
+mounted types, so a mixed loadout such as `['aim-x', 'aim-sx', 'aim-h', 'aim-d', 'aim-l', 'aim-g', null, null]` is valid. Version 1
 objects (`missileType` plus four booleans) are migrated automatically: every `true` bay inherits the
-old mount type and every `false` bay becomes empty. The engine changes top speed, boost ceiling and
-acceleration at the next flight load; all bays reload in 10 game minutes, each using its own
-missile motor/flight envelope, and the HUD shows each bay's own type
-and state. Settings presents four per-bay type selectors (EMPTY plus all six catalog rounds);
-Equip all copies the current catalog preview into all four slots, and Clear all empties them. The
+old mount type, the four new bays start empty, and every `false` bay becomes empty. The engine
+changes top speed, boost ceiling and acceleration at the next flight load; all bays reload in 10
+game minutes, each using its own missile motor/flight envelope, and the HUD shows each bay's own
+type and state. Settings presents eight per-bay type selectors (EMPTY plus all six catalog rounds);
+Equip all copies the current catalog preview into all eight slots, and Clear all empties them. The
 **Missile Catalog** is independent of bay loadout and only previews a round as a live Three.js
 model. The readout shows flight time, damage, boost speed/acceleration, glide
 deceleration, turn rate, 45° turn time/radius, lateral load, turn-time cost, turn budget and hit
 radius; bay load, guidance, motor and reload are deliberately omitted because they are shared
-by every missile. An absent or malformed object falls back to Low, no preview, four empty bays. The setting
+by every missile. An absent or malformed object falls back to Low, no preview, eight empty bays. The setting
 never changes radar range, weather, HP or the normal flight camera.
 
 ### Pilot record

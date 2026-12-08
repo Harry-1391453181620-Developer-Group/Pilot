@@ -48,9 +48,9 @@ function toIso(value) {
 function normaliseLoadout(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
     const bays = Array.isArray(source.bays)
-        ? source.bays.slice(0, 4).map((value) => (MISSILE_IDS.has(value) ? value : null))
-        : [null, null, null, null];
-    while (bays.length < 4) bays.push(null);
+        ? source.bays.slice(0, 8).map((value) => (MISSILE_IDS.has(value) ? value : null))
+        : [null, null, null, null, null, null, null, null];
+    while (bays.length < 8) bays.push(null);
     return {
         version: 2,
         engine: source.engine === 'high' ? 'high' : 'low',
@@ -125,7 +125,7 @@ function defaultPlayerData() {
         settings: {
             difficulty: 'easy',
             cloudAmount: 100,
-            loadout: { version: 2, engine: 'low', missileType: null, bays: [null, null, null, null] }
+            loadout: { version: 2, engine: 'low', missileType: null, bays: [null, null, null, null, null, null, null, null] }
         }
     };
 }

@@ -90,10 +90,10 @@
         <span id="wx-next">AUTO</span>
     </div>
     <div class="wx-buttons">
-        <button class="wx-btn active" data-wx="auto" title="Random weather every 5 min">AUTO</button>
-        <button class="wx-btn" data-wx="clear" title="Clear skies (7)">☀</button>
-        <button class="wx-btn" data-wx="rain"  title="Rain (8)">🌧</button>
-        <button class="wx-btn" data-wx="fog"   title="Heavy fog (9)">🌫</button>
+        <button class="wx-btn active" data-wx="auto" title="Random weather every 5 min (V)">AUTO</button>
+        <button class="wx-btn" data-wx="clear" title="Clear skies (Z)">☀</button>
+        <button class="wx-btn" data-wx="rain"  title="Rain (X)">🌧</button>
+        <button class="wx-btn" data-wx="fog"   title="Heavy fog (C)">🌫</button>
     </div>
 </div>
 
@@ -117,20 +117,24 @@
     <canvas id="radar-canvas" width="360" height="360" role="img" aria-label="Radar scope. Red diamonds are hostile missiles; cyan darts are friendly missiles; ringed dots are interceptors."></canvas>
     <div class="radar-foot"><span id="radar-hdg">HDG 000</span><span id="radar-contacts">0 CONTACTS</span></div>
     <div id="module-strip" aria-label="Aircraft missile bays">
-        <div class="module-head">MISSILE BAYS <span>1–4</span></div>
+        <div class="module-head">MISSILE BAYS <span>1–8</span></div>
         <div class="module-bays" id="missile-bays">
             <button type="button" class="missile-bay empty" id="missile-bay-1" data-bay="0" aria-label="Launch missile from bay 1">1 EMPTY</button>
             <button type="button" class="missile-bay empty" id="missile-bay-2" data-bay="1" aria-label="Launch missile from bay 2">2 EMPTY</button>
             <button type="button" class="missile-bay empty" id="missile-bay-3" data-bay="2" aria-label="Launch missile from bay 3">3 EMPTY</button>
             <button type="button" class="missile-bay empty" id="missile-bay-4" data-bay="3" aria-label="Launch missile from bay 4">4 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-5" data-bay="4" aria-label="Launch missile from bay 5">5 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-6" data-bay="5" aria-label="Launch missile from bay 6">6 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-7" data-bay="6" aria-label="Launch missile from bay 7">7 EMPTY</button>
+            <button type="button" class="missile-bay empty" id="missile-bay-8" data-bay="7" aria-label="Launch missile from bay 8">8 EMPTY</button>
         </div>
         <div class="module-status" id="module-status" role="status" aria-live="polite"></div>
     </div>
 </div>
 
 <div id="hint">
-    <b>CURSOR aims</b> &nbsp;·&nbsp; <b>SPACE</b> guns &nbsp;·&nbsp; <b>1–4</b> missiles &nbsp;·&nbsp;
-    <b>W / S</b> throttle &nbsp;·&nbsp; <b>7 8 9</b> weather &nbsp;·&nbsp; <b>R</b> restart
+    <b>CURSOR aims</b> &nbsp;·&nbsp; <b>SPACE</b> guns &nbsp;·&nbsp; <b>1–8</b> missiles &nbsp;·&nbsp;
+    <b>W / S</b> throttle &nbsp;·&nbsp; <b>Z X C</b> weather &nbsp;·&nbsp; <b>R</b> restart
 </div>
 
 <script type="module" src="main.js"></script>

@@ -5,7 +5,7 @@ import { MISSILE_CATALOG } from './missile-data.js';
 
 export const LOADOUT_KEY = 'pilot.loadout';
 export const LOADOUT_VERSION = 2;
-export const MISSILE_BAY_COUNT = 4;
+export const MISSILE_BAY_COUNT = 8;
 
 function validType(value) {
     return typeof value === 'string' && Object.hasOwn(MISSILE_CATALOG, value);

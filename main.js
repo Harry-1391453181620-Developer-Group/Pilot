@@ -198,8 +198,8 @@ const GUN_INTERVAL = 0.11;
 const GUN_SPEED = 1000;
 const GUN_CONVERGENCE = 700;
 
-/* Modular ordnance: four single-missile bays, two catalog types. */
-const MISSILE_BAY_COUNT = 4;
+/* Modular ordnance: eight independent single-missile bays. */
+const MISSILE_BAY_COUNT = 8;
 const MISSILE_TYPE_ID = DEFAULT_MISSILE_ID;
 const AIM_X_SPEC = MISSILE_CATALOG[MISSILE_TYPE_ID];
 const MISSILE_SPEED = AIM_X_SPEC.speedKmh * KMH;
@@ -216,7 +216,11 @@ const PLAYER_BAY_LOCALS = [
     { x: -2.35, y: -0.52, z: 0.25 },
     { x: -1.18, y: -0.52, z: 0.35 },
     { x: 1.18, y: -0.52, z: 0.35 },
-    { x: 2.35, y: -0.52, z: 0.25 }
+    { x: 2.35, y: -0.52, z: 0.25 },
+    { x: -2.55, y: -0.44, z: -0.35 },
+    { x: -1.35, y: -0.44, z: -0.5 },
+    { x: 1.35, y: -0.44, z: -0.5 },
+    { x: 2.55, y: -0.44, z: -0.35 }
 ];
 
 const NPC_COUNT = extremeDifficulty ? 4 : 3;
@@ -2189,13 +2193,13 @@ window.addEventListener('keydown', (e) => {
         releasePointerLock();
         resetMouseStick();
     }
-    if (!e.repeat && /^Digit[1-4]$/.test(e.code)) {
+    if (!e.repeat && /^Digit[1-8]$/.test(e.code)) {
         firePlayerMissile(Number(e.code.slice(5)) - 1);
     }
-    if (e.code === 'Digit7') setWeather('clear', true);
-    if (e.code === 'Digit8') setWeather('rain', true);
-    if (e.code === 'Digit9') setWeather('fog', true);
-    if (e.code === 'Digit0') setWeatherAuto();
+    if (e.code === 'KeyZ') setWeather('clear', true);
+    if (e.code === 'KeyX') setWeather('rain', true);
+    if (e.code === 'KeyC') setWeather('fog', true);
+    if (e.code === 'KeyV') setWeatherAuto();
     if (e.code === 'KeyR' && gameState.dead) restartGame();
 });
 
