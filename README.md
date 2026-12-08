@@ -293,8 +293,9 @@ localStorage cache and shows `LOCAL CACHE` on the settings page.
   cannot smear grazing-angle highlights into horizontal bands. A faint emissive tint keeps the
   horizon readable after sunset.
 - After dark, clouds are nearly black and occlude the star field. Their ambient/scatter terms
-  fade with daylight; the only strong illumination is the player’s forward landing/nav light,
-  approximated in the cloud shader as a narrow warm cone.
+  fade with daylight. Aircraft exterior lighting has been removed entirely, including nav lights,
+  the landing spotlight and the cloud-shader forward light cone; only scene daylight illuminates
+  the cloudscape.
 - The cloud march spends its 64 samples non-uniformly: 16 samples cover the first 1.3 km and
   the remaining 48 cover the rest of the slab. Low-altitude cloud bases therefore get enough
   depth samples without increasing the total step count.

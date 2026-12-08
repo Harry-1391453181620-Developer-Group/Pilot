@@ -557,13 +557,7 @@ const aircraft = playerPlane.group;
 aircraft.position.set(0, START_ALT, 0);
 scene.add(aircraft);
 
-/* ---------- landing spotlight ---------- */
-const landingSpot = new THREE.SpotLight(0xfff0c8, 0, 620, 0.34, 0.55, 1.15);
-landingSpot.position.set(0, -0.12, -3.7);
-aircraft.add(landingSpot);
-
-landingSpot.target.position.set(0, -6, -80);
-aircraft.add(landingSpot.target);
+/* Aircraft exterior lighting is disabled entirely. */
 
 /* ---------- glow texture / nav lights ---------- */
 function makeGlowTexture() {
@@ -584,39 +578,7 @@ function makeGlowTexture() {
 }
 
 const glowTex = makeGlowTexture();
-const planeLights = [];
-let planeLightLevel = 0;
 let elapsed = 0;
-
-function addPlaneLight(hex, x, y, z, size, blink = false) {
-    const col = new THREE.Color(hex);
-
-    const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(size * 0.11, 8, 6),
-        new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 })
-    );
-    bulb.position.set(x, y, z);
-    aircraft.add(bulb);
-
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTex,
-        color: col,
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-    }));
-    sprite.position.set(x, y, z);
-    sprite.scale.setScalar(size);
-    aircraft.add(sprite);
-
-    planeLights.push({ bulb, sprite, blink });
-}
-
-addPlaneLight(0xff2b2b, -3.05, 0.14, 0.12, 1.9);
-addPlaneLight(0x33ff88,  3.05, 0.14, 0.12, 1.9);
-addPlaneLight(0xffffff,  0.00, 0.70, 3.90, 1.5, true);
-addPlaneLight(0xfff4d0,  0.00, -0.06, -4.05, 2.4);
 
 /* ---------- twin gun ports + muzzle flashes (barrels are part of the GLB) ---------- */
 const muzzleLocal = [
@@ -1029,10 +991,6 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
     uniform vec3 uSkyBottom;
     uniform vec3 uCloudColor;
     uniform float uDayF;
-    uniform vec3 uCraftPos;
-    uniform vec3 uCraftDir;
-    uniform vec3 uCraftColor;
-    uniform float uCraftIntensity;
     uniform int uTypeCount;
     uniform vec4 uTypeA[4]; // hMin, hMax, coverage, density
     uniform vec4 uTypeB[4]; // frequency, stretchXZ, stretchY, weight
@@ -1152,14 +1110,6 @@ const CLOUD_V2_FRAGMENT = /* glsl */`
                 col = mix(col, scatterTint, smoothstep(.32, .86, 1. - trans) * .42);
                 float lum = dot(col, vec3(.299, .587, .114));
                 col = mix(vec3(lum), col, .34);
-                /* The player's landing/nav lights are the only practical
-                   illumination on clouds after dark. Approximate the forward
-                   spotlight so nearby cloud edges pick up a warm glow. */
-                vec3 toCraft = p - uCraftPos;
-                float craftDist = length(toCraft);
-                float craftCone = smoothstep(.72, .95, dot(normalize(toCraft), uCraftDir));
-                float craftAtten = exp(-craftDist / 150.0);
-                col += uCraftColor * uCraftIntensity * craftCone * craftAtten * .55;
                 col = clamp(col, 0., 1.);
                 float ext = exp(-dens * dt * uAbsorb);
                 float a = trans * (1. - ext);
@@ -1228,10 +1178,6 @@ function createVolumetricCloudSystem() {
         uSkyBottom: { value: new THREE.Color(0x9dcfee) },
         uCloudColor: { value: new THREE.Color(.92, .94, .97) },
         uDayF: { value: 1 },
-        uCraftPos: { value: new THREE.Vector3() },
-        uCraftDir: { value: new THREE.Vector3(0, 0, -1) },
-        uCraftColor: { value: new THREE.Color(0xfff0c8) },
-        uCraftIntensity: { value: 0 },
         uTypeCount: { value: 0 },
         uTypeA: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
         uTypeB: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
@@ -1288,10 +1234,6 @@ function createVolumetricCloudSystem() {
         if (env.skyBottom) uniforms.uSkyBottom.value.copy(env.skyBottom);
         if (env.cloudColor) uniforms.uCloudColor.value.copy(env.cloudColor);
         if (env.dayFactor !== undefined) uniforms.uDayF.value = env.dayFactor;
-        if (env.craftPos) uniforms.uCraftPos.value.copy(env.craftPos);
-        if (env.craftDir) uniforms.uCraftDir.value.copy(env.craftDir).normalize();
-        if (env.craftColor) uniforms.uCraftColor.value.copy(env.craftColor);
-        if (env.craftIntensity !== undefined) uniforms.uCraftIntensity.value = env.craftIntensity;
     }
 
     function render(dt) {
@@ -1678,21 +1620,6 @@ const _cHaze = new THREE.Color();
 const _cCloud = new THREE.Color();
 const _cTmp = new THREE.Color();
 
-function applyPlaneLights() {
-    for (const l of planeLights) {
-        let o = planeLightLevel;
-        if (l.blink) o *= (Math.sin(elapsed * 6.5) > 0.55 ? 1 : 0.05);
-
-        l.sprite.material.opacity = o * 0.55;
-        l.bulb.material.opacity = o * 0.85;
-
-        l.sprite.visible = o > 0.01;
-        l.bulb.visible = planeLightLevel > 0.01;
-    }
-
-    landingSpot.intensity = planeLightLevel * 220;
-}
-
 function updateEnvironment(dt) {
     timeOfDay = (timeOfDay + dt / DAY_LENGTH) % 1;
 
@@ -1763,8 +1690,6 @@ function updateEnvironment(dt) {
     }
 
     if (USE_VOLUMETRIC_CLOUDS) {
-        const craftForward = new THREE.Vector3();
-        aircraft.getWorldDirection(craftForward);
         volumetricClouds.setEnvironment({
             rain: rainAmt,
             fog: fogClouds,
@@ -1775,19 +1700,11 @@ function updateEnvironment(dt) {
             skyBottom: _cBot,
             cloudColor: _cCloud,
             dayFactor: dayF,
-            craftPos: aircraft.position,
-            craftDir: craftForward,
-            craftColor: landingSpot.color,
-            craftIntensity: planeLightLevel * 0.7,
         });
     }
 
     rainMat.uniforms.uOpacity.value = rainAmt * 0.60;
     rain.visible = rainAmt > 0.01;
-
-    const lightTarget = clamp(Math.max(rainAmt, fogAmt * 1.15, (1 - dayF) * 1.3), 0, 1);
-    planeLightLevel += (lightTarget - planeLightLevel) * (1 - Math.pow(0.05, dt));
-    applyPlaneLights();
 }
 
 /* ============================================================
