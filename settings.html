@@ -387,11 +387,11 @@ fieldset.threat legend{padding:0;font:600 10px/1.2 "Consolas",monospace;letter-s
               </select>
             </div>
           </div>
-          <p class="module-note">Each bay independently mounts any catalog missile or stays empty. Single-round bays reload on their own timer; keys 1–4 launch. Selecting a catalog missile only changes the preview — it does not auto-load a bay.</p>
+          <p class="module-note">Each bay independently mounts any catalog missile or stays empty. Bays are independent; keys 1–4 launch. Selecting a catalog missile only changes the preview — it does not auto-load a bay.</p>
         </fieldset>
       </div>
 
-          <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span><span>10 MIN/BAY</span></div>
+          <div class="card-foot"><span>LOADOUT · <span id="loadout-value">GUNS ONLY</span></span></div>
     </section>
 
     <section class="card missile-lab" aria-labelledby="missile-lab-title">
@@ -677,7 +677,7 @@ function renderMissileReadout(){
     missileName.textContent='No ordnance';
     missileRole.textContent='No missile selected for preview. Each bay keeps its own mounted type.';
     readoutCode.textContent='—';
-    missileStats.innerHTML=Array.from({length:13},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
+    missileStats.innerHTML=Array.from({length:12},()=>'<div class="stat"><dt>—</dt><dd>—</dd></div>').join('');
     missileCost.textContent='Select a missile to inspect its airframe; every bay can mount any catalog type independently.';
     catalogState.textContent='NO PREVIEW';
     previewStatus.textContent='NO ORDNANCE';
@@ -697,7 +697,6 @@ function renderMissileReadout(){
   readoutCode.textContent='M-'+String(number).padStart(2,'0')+' / '+spec.id.toUpperCase();
   const stats=[
     ['Flight time','<dd>'+formatMinutes(spec.flightGameMinutes)+' game<small>'+formatSeconds(m.flightRealSeconds)+' s real</small></dd>'],
-    ['Bay reload','<dd>'+formatMinutes(spec.reloadGameMinutes)+' game<small>'+formatSeconds(m.reloadRealSeconds)+' s real</small></dd>'],
     ['Damage','<dd>'+spec.damage+'<small>single warhead</small></dd>'],
     ['Boost speed','<dd>'+spec.speedKmh.toLocaleString('en-US')+' km/h<small>'+Math.round(m.speedMps)+' m/s</small></dd>'],
     ['Boost accel','<dd>'+spec.accelKmhPerS.toLocaleString('en-US')+' km/h/s<small>'+m.accelMps2.toFixed(1)+' m/s²</small></dd>'],
