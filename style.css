@@ -842,3 +842,77 @@ body.touch .missile-bay {
     #missile-alert { animation: none; }
 }
 
+/* ---------- airframe loading gate ---------- */
+#model-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: grid;
+    place-items: center;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(95, 208, 255, 0.12), transparent 34%),
+        linear-gradient(180deg, #061923 0%, #0a1a2a 100%);
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+#model-loading.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.model-loading-card {
+    width: min(380px, 84vw);
+    padding: 26px 28px 24px;
+    background: rgba(6, 22, 38, 0.78);
+    border: 1px solid rgba(120, 210, 255, 0.28);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+.model-loading-kicker {
+    display: block;
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    margin-bottom: 10px;
+}
+
+.model-loading-card b {
+    display: block;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 18px;
+}
+
+.model-loading-track {
+    height: 2px;
+    overflow: hidden;
+    background: rgba(120, 210, 255, 0.16);
+}
+
+.model-loading-track i {
+    display: block;
+    width: 38%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: model-loading-sweep 1.35s ease-in-out infinite;
+}
+
+.model-loading-card small {
+    display: block;
+    margin-top: 12px;
+    color: rgba(232, 246, 255, 0.56);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+}
+
+@keyframes model-loading-sweep {
+    from { transform: translateX(-120%); }
+    to { transform: translateX(340%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .model-loading-track i { animation: none; width: 100%; opacity: 0.5; }
+}

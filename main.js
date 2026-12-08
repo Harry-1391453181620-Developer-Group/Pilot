@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MISSILE_CATALOG, DEFAULT_MISSILE_ID } from './missile-data.js';
 import { readLoadout } from './loadout-data.js';
 import {
@@ -52,6 +53,67 @@ function segmentPointDistSq(point, a, b) {
 const playerData = await loadPlayerData();
 if (getPlayerDataSource() === 'server' && playerData.settings) {
     applySettingsToLocalStorage(playerData.settings);
+}
+
+/* ------------------------------------------------------------
+   Shared player/NPC airframe. The GLB is authored nose-left and
+   Z-up; normalize it once, then clone the scene for every aircraft.
+   ------------------------------------------------------------ */
+const AIRCRAFT_TARGET_LENGTH = 8.4;
+const modelLoadingEl = document.getElementById('model-loading');
+const modelLoadingDetail = document.getElementById('model-loading-detail');
+let planeTemplate = null;
+
+function preparePlaneTemplate(source) {
+    /* The outer group is the flight-controlled aircraft; the inner model keeps
+       its own nose/-Z alignment so flight attitude never overwrites it. */
+    const root = new THREE.Group();
+    const model = source.clone(true);
+    model.rotation.y = -Math.PI / 2;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = AIRCRAFT_TARGET_LENGTH / Math.max(size.z, 0.001);
+    model.scale.setScalar(scale);
+    const scaledBox = new THREE.Box3().setFromObject(model);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    root.add(model);
+    root.updateMatrixWorld(true);
+
+    const finalBox = new THREE.Box3().setFromObject(root);
+    root.userData.modelSize = finalBox.getSize(new THREE.Vector3()).toArray();
+
+    root.traverse((child) => {
+        if (child.isMesh) {
+            child.castShadow = false;
+            child.receiveShadow = false;
+            if (child.material) {
+                child.material.metalness = Math.min(child.material.metalness ?? 1, 0.30);
+                child.material.roughness = Math.max(child.material.roughness ?? 0.5, 0.52);
+            }
+        }
+    });
+    return root;
+}
+
+try {
+    const loader = new GLTFLoader();
+    const gltf = await new Promise((resolve, reject) => {
+        loader.load('./plane.glb', resolve, (event) => {
+            if (modelLoadingDetail && event.loaded) {
+                modelLoadingDetail.textContent = 'STREAMING · ' + (event.loaded / 1048576).toFixed(1) + ' MB';
+            }
+        }, reject);
+    });
+    planeTemplate = preparePlaneTemplate(gltf.scene);
+} catch (error) {
+    console.error('plane.glb failed to load; using the procedural fallback.', error);
+    if (modelLoadingDetail) modelLoadingDetail.textContent = 'AIRFRAME LOAD FAILED · FALLBACK';
+}
+
+if (modelLoadingEl) {
+    requestAnimationFrame(() => modelLoadingEl.classList.add('is-hidden'));
+    setTimeout(() => modelLoadingEl.remove(), 700);
 }
 
 /* Easy = readable duel AI, Hard = original aggressive AI, Extreme = a
@@ -151,10 +213,10 @@ const MISSILE_BOOST_SECONDS = AIM_X_SPEC.flightGameMinutes / GAME_MINUTES_PER_SE
 const MISSILE_TURN_COST_SECONDS_PER_45 =
     AIM_X_SPEC.turnCostGameMinutesPer45 / GAME_MINUTES_PER_SECOND;
 const PLAYER_BAY_LOCALS = [
-    { x: -4.15, y: -0.58, z: -0.80 },
-    { x: -2.10, y: -0.58, z: -0.95 },
-    { x: 2.10, y: -0.58, z: -0.95 },
-    { x: 4.15, y: -0.58, z: -0.80 }
+    { x: -2.35, y: -0.52, z: 0.25 },
+    { x: -1.18, y: -0.52, z: 0.35 },
+    { x: 1.18, y: -0.52, z: 0.35 },
+    { x: 2.35, y: -0.52, z: 0.25 }
 ];
 
 const NPC_COUNT = extremeDifficulty ? 4 : 3;
@@ -413,6 +475,30 @@ scene.add(ground);
    5. Aircraft factory, player aircraft, guns and lights
    ============================================================ */
 function createAirplane(livery, trim) {
+    if (planeTemplate) {
+        const g = planeTemplate.clone(true);
+        const materials = [];
+        g.traverse((child) => {
+            if (!child.isMesh) return;
+            child.material = child.material.clone();
+            materials.push(child.material);
+        });
+
+        const bodyMat = materials[0] || new THREE.MeshStandardMaterial({
+            color: livery,
+            roughness: 0.45,
+            metalness: 0.35
+        });
+        if (livery !== undefined) {
+            bodyMat.color.lerp(new THREE.Color(livery), 0.78).multiplyScalar(1.45);
+        }
+        for (const mat of materials) {
+            if (mat !== bodyMat) mat.color.lerp(new THREE.Color(livery ?? 0xffffff), 0.28);
+        }
+
+        return { group: g, bodyMat, trimMat: bodyMat, materials };
+    }
+
     const bodyMat = new THREE.MeshStandardMaterial({ color: livery, roughness: 0.45, metalness: 0.35 });
     const trimMat = new THREE.MeshStandardMaterial({ color: trim, roughness: 0.50, metalness: 0.20 });
     const glassMat = new THREE.MeshStandardMaterial({ color: 0x14202c, roughness: 0.10, metalness: 0.90 });
@@ -463,7 +549,7 @@ function createAirplane(livery, trim) {
     g.userData.prop = prop;
     g.userData.bodyMat = bodyMat;
 
-    return { group: g, bodyMat, trimMat };
+    return { group: g, bodyMat, trimMat, materials: [bodyMat, trimMat] };
 }
 
 const playerPlane = createAirplane(0xe3452f, 0xf5f7fa);
@@ -527,30 +613,19 @@ function addPlaneLight(hex, x, y, z, size, blink = false) {
     planeLights.push({ bulb, sprite, blink });
 }
 
-addPlaneLight(0xff2b2b, -4.80, 0.02, -0.20, 2.0);
-addPlaneLight(0x33ff88,  4.80, 0.02, -0.20, 2.0);
-addPlaneLight(0xffffff,  0.00, 0.95,  2.60, 1.6, true);
-addPlaneLight(0xfff4d0,  0.00, -0.10, -3.85, 2.6);
+addPlaneLight(0xff2b2b, -3.05, 0.14, 0.12, 1.9);
+addPlaneLight(0x33ff88,  3.05, 0.14, 0.12, 1.9);
+addPlaneLight(0xffffff,  0.00, 0.70, 3.90, 1.5, true);
+addPlaneLight(0xfff4d0,  0.00, -0.06, -4.05, 2.4);
 
-/* ---------- twin wing guns + muzzle flashes ---------- */
-const gunMat = new THREE.MeshStandardMaterial({ color: 0x343b44, roughness: 0.5, metalness: 0.75 });
+/* ---------- twin gun ports + muzzle flashes (barrels are part of the GLB) ---------- */
 const muzzleLocal = [
-    new THREE.Vector3(-3.2, -0.22, -2.7),
-    new THREE.Vector3( 3.2, -0.22, -2.7)
+    new THREE.Vector3(-2.65, -0.12, -1.85),
+    new THREE.Vector3( 2.65, -0.12, -1.85)
 ];
 const muzzleFlashes = [];
 
 for (const side of [-1, 1]) {
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 0.95, 10), gunMat);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(side * 3.2, -0.22, -2.1);
-    aircraft.add(barrel);
-
-    const jacket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 10), gunMat);
-    jacket.rotation.x = Math.PI / 2;
-    jacket.position.set(side * 3.2, -0.22, -2.58);
-    aircraft.add(jacket);
-
     const flash = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTex,
         color: 0xffd27a,
@@ -559,7 +634,7 @@ for (const side of [-1, 1]) {
         blending: THREE.AdditiveBlending,
         depthWrite: false
     }));
-    flash.position.set(side * 3.2, -0.22, -2.72);
+    flash.position.set(side * 2.65, -0.12, -2.0);
     flash.scale.setScalar(4.2);
     flash.visible = false;
     aircraft.add(flash);
@@ -2400,8 +2475,8 @@ function shuffledNpcStyleIndices() {
 function applyNpcLivery(npc, styleIndex) {
     const style = NPC_STYLES[styleIndex];
     npc.styleIndex = styleIndex;
-    npc.bodyMat.color.setHex(style.body);
-    npc.trimMat.color.setHex(style.trim);
+    npc.bodyMat.color.setHex(style.body).multiplyScalar(1.35);
+    if (npc.trimMat && npc.trimMat !== npc.bodyMat) npc.trimMat.color.setHex(style.trim);
     npc.livery.setHex(style.body);
 }
 
@@ -2630,23 +2705,7 @@ function initNpcs() {
         const group = plane.group;
         scene.add(group);
 
-        /* One gun only: a single right-wing barrel and muzzle flash. */
-        const npcBarrel = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.085, 0.095, 0.95, 10),
-            gunMat
-        );
-        npcBarrel.rotation.x = Math.PI / 2;
-        npcBarrel.position.set(3.2, -0.22, -2.1);
-        group.add(npcBarrel);
-
-        const npcJacket = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.13, 0.13, 0.22, 10),
-            gunMat
-        );
-        npcJacket.rotation.x = Math.PI / 2;
-        npcJacket.position.set(3.2, -0.22, -2.58);
-        group.add(npcJacket);
-
+        /* One gun port on the right wing; the barrel itself is part of the GLB. */
         const npcFlash = new THREE.Sprite(new THREE.SpriteMaterial({
             map: glowTex,
             color: 0xffa45a,
@@ -2655,20 +2714,18 @@ function initNpcs() {
             blending: THREE.AdditiveBlending,
             depthWrite: false
         }));
-        npcFlash.position.set(3.2, -0.22, -2.72);
+        npcFlash.position.set(2.65, -0.12, -2.0);
         npcFlash.scale.setScalar(3.6);
         npcFlash.visible = false;
         group.add(npcFlash);
 
-        /* Extreme flights carry one AIM-ΣX in a single under-wing bay. */
+        /* Extreme flights carry one AIM-ΣX internally; no bay is rendered. */
         let carrierVisual = null;
         if (i === NPC_CARRIER_INDEX) {
             const carrierMount = new THREE.Group();
-            carrierMount.position.set(3.15, -0.52, 0.15);
+            carrierMount.position.set(2.2, -0.38, 0.25);
             group.add(carrierMount);
-            carrierVisual = makeMissileMesh(0.55, NPC_MISSILE_SPEC);
-            carrierVisual.userData.flame.visible = false;
-            carrierMount.add(carrierVisual);
+            carrierVisual = carrierMount;
         }
 
         const npc = {
@@ -2701,7 +2758,7 @@ function initNpcs() {
             radarPlayer: false,
             gunFlash: npcFlash,
             gunFlashTime: 0,
-            gunMuzzleLocal: new THREE.Vector3(3.2, -0.22, -2.7),
+            gunMuzzleLocal: new THREE.Vector3(2.65, -0.12, -1.85),
             missileEvading: false,
             hasMissile: i === NPC_CARRIER_INDEX,
             missileAmmo: i === NPC_CARRIER_INDEX ? 1 : 0,
@@ -3149,7 +3206,7 @@ function updateNpcs(dt) {
         _npcQuat.setFromAxisAngle(LOCAL_Z, npc.bank);
         npc.group.quaternion.multiply(_npcQuat);
 
-        npc.group.userData.prop.rotation.z += dt * (10 + npc.speed * 0.2);
+        if (npc.group.userData.prop) npc.group.userData.prop.rotation.z += dt * (10 + npc.speed * 0.2);
 
         /* Radar gate: only a detected player may be fired on. */
         updateNpcRadar(npc);
@@ -3662,7 +3719,6 @@ const _missileDesired = new THREE.Vector3();
 const _missileAxis = new THREE.Vector3();
 const _missileQuat = new THREE.Quaternion();
 const _missileOrigin = new THREE.Vector3();
-const _missilePylonDark = new THREE.MeshStandardMaterial({ color: 0x1e2931, metalness: 0.35, roughness: 0.6 });
 const _missileBodyMat = new THREE.MeshStandardMaterial({ color: 0xdce7ee, metalness: 0.35, roughness: 0.42 });
 const _missileNoseMat = new THREE.MeshStandardMaterial({ color: 0x6b7d8a, metalness: 0.4, roughness: 0.5 });
 const MISSILE_SMOKE_PALETTE = [
@@ -3746,17 +3802,9 @@ const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
     mount.position.set(local.x, local.y, local.z);
     aircraft.add(mount);
 
-    const pylon = new THREE.Mesh(
-        new THREE.BoxGeometry(0.25, 0.12, 0.5),
-        _missilePylonDark
-    );
-    pylon.position.z = 0.18;
-    mount.add(pylon);
-
-    const visual = makeMissileMesh(0.72, spec || AIM_X_SPEC);
-    visual.userData.flame.visible = false;
-    mount.add(visual);
-    visual.visible = equipped;
+    /* The bay itself is internal to the GLB; the empty mount only carries the
+       launch origin and the equipped/empty state. */
+    mount.visible = equipped;
 
     return {
         index,
@@ -3766,8 +3814,8 @@ const playerMissileBays = PLAYER_BAY_LOCALS.map((local, index) => {
         ammo: equipped ? 1 : 0,
         reload: 0,
         mount,
-        pylon,
-        visual
+        pylon: null,
+        visual: mount
     };
 });
 
@@ -4435,11 +4483,11 @@ function updateWorld(dt) {
         }
     }
 
-    aircraft.userData.prop.rotation.z += dt * (8 + state.speed * 0.25);
+    if (aircraft.userData.prop) aircraft.userData.prop.rotation.z += dt * (8 + state.speed * 0.25);
 
     for (const npc of npcs) {
         if (!npc.alive) continue;
-        npc.group.userData.prop.rotation.z += dt * (8 + npc.speed * 0.25);
+        if (npc.group.userData.prop) npc.group.userData.prop.rotation.z += dt * (8 + npc.speed * 0.25);
     }
 
     skyGroup.position.copy(camera.position);

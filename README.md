@@ -38,8 +38,16 @@ speed, altitude, and health while weather and daylight change around you.
 - **Target-direction steering** — move the cursor to choose a heading/pitch; the aircraft
   banks and turns toward it, then levels out and flies straight. Center the cursor for level
   flight.
-- **Combat** — twin wing-mounted machine guns, infinite ammunition, 1,000 m/s bullets,
-  30 damage per hit.
+- **Combat** — two internal machine guns, infinite ammunition, 1,000 m/s bullets,
+  30 damage per hit. The barrel/bay hardware is not drawn as separate props; only the
+  muzzle flash, tracers and fired missiles are visible.
+- **Detailed fighter model** — the player and every NPC use the supplied `plane.glb`
+  (a 1.4M-triangle J-20-style airframe with 4K textures). It is loaded once, then cloned
+  for all aircraft, and a loading overlay stays up until the model is ready. The model is
+  normalized to an 8.4 m length; the outer group is controlled by the flight model and an
+  inner group keeps the nose aligned with -Z. Gun barrels, missile pylons and bay
+  hardware are intentionally not rendered as separate meshes — only projectiles appear
+  when fired.
 - **Modular player aircraft** — the Low engine tops out at 1,000 km/h (3,000 boost); the
   High engine tops out at 1,750 km/h (5,000 boost) and accelerates harder. The internal
   missile bay set holds up to four independently reloading rounds; each bay's reload timer is
@@ -201,6 +209,7 @@ Pilot/
 ├─ main.js             scene, flight model, weather, clouds, AI, combat, missiles, radar
 ├─ player-data.js      local JSON schema, scoring and browser store
 ├─ missile-data.js     shared missile catalog and envelope metrics
+├─ plane.glb           detailed player/NPC airframe (loaded at start-up)
 ├─ static-server.js    zero-dependency local server with the player-data API
 ├─ data/               player-data.json created on first load (gitignored)
 ├─ README.md
@@ -263,6 +272,11 @@ localStorage cache and shows `LOCAL CACHE` on the settings page.
 ## Runtime notes
 
 - `main.js` is an ES module and imports Three.js through the import map in `index.html`.
+- `plane.glb` is fetched once with `GLTFLoader` before the first flight frame. The loading
+  overlay hides when the template is ready; if the model cannot be fetched, the game falls
+  back to the procedural low-poly aircraft. The asset is about 81 MB (4K textures, high
+  triangle count), so the first load takes a few seconds on a local server and should be
+  served with HTTP caching.
 - Clouds are a depth-aware procedural raymarch: the scene is rendered to a color/depth target,
   the cloud pass reads that color/depth and writes the final sRGB image directly. Cloud types
   are data-driven descriptors with `hMin`/`hMax` and overlapping ranges (low/mid/high); weather

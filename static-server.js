@@ -11,6 +11,7 @@ const types = {
     '.mjs': 'text/javascript; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
+    '.glb': 'model/gltf-binary',
     '.webmanifest': 'application/manifest+json',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
@@ -308,9 +309,10 @@ http.createServer(async (req, res) => {
             res.end('Not found: ' + urlPath);
             return;
         }
+        const ext = path.extname(filePath).toLowerCase();
         res.writeHead(200, {
-            'Content-Type': types[path.extname(filePath).toLowerCase()] || 'application/octet-stream',
-            'Cache-Control': 'no-store'
+            'Content-Type': types[ext] || 'application/octet-stream',
+            'Cache-Control': ext === '.glb' ? 'public, max-age=86400' : 'no-store'
         });
         res.end(data);
     });
