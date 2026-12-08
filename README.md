@@ -211,9 +211,13 @@ The cursor stays visible; there is no click-to-capture or pointer-lock step.
 ## Radar
 
 The lower-left radar is player-centered and heading-up. The four rings are 1 km apart
-(1/2/3/4 km). Red triangles are NPC aircraft; amber dots are bullets. The sweep and
-`HDG`/`CONTACTS` readouts make it useful for finding a fight. NPC aircraft have their own
-1.5 km detection radius; a player outside that radius is not fired on.
+(1/2/3/4 km). Red triangles are NPC aircraft; amber dots are bullets. Missiles use
+dedicated symbols so they are readable at a glance: hostile missiles are filled red
+diamonds, friendly missiles are cyan darts, and any interceptor is a ringed dot in its
+owner's colour. Missiles get a short tail line for travel direction, and an incoming
+hostile missile pulses. The sweep and `HDG`/`CONTACTS` readouts make it useful for finding
+a fight. NPC aircraft have their own 1.5 km detection radius; a player outside that radius
+is not fired on.
 
 ## Project layout
 

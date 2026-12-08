@@ -112,9 +112,9 @@
     </div>
 </div>
 
-<div id="radar" aria-label="Aircraft radar">
+<div id="radar" role="group" aria-label="Aircraft radar" title="Missiles: red diamond = hostile, cyan dart = friendly, ringed dot = interceptor">
     <div class="radar-head"><span>RADAR</span><span id="radar-range">4.0 KM</span></div>
-    <canvas id="radar-canvas" width="360" height="360"></canvas>
+    <canvas id="radar-canvas" width="360" height="360" role="img" aria-label="Radar scope. Red diamonds are hostile missiles; cyan darts are friendly missiles; ringed dots are interceptors."></canvas>
     <div class="radar-foot"><span id="radar-hdg">HDG 000</span><span id="radar-contacts">0 CONTACTS</span></div>
     <div id="module-strip" aria-label="Aircraft missile bays">
         <div class="module-head">MISSILE BAYS <span>1–4</span></div>

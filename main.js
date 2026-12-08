@@ -4645,6 +4645,75 @@ const _radarRel = new THREE.Vector3();
 let radarSweep = 0;
 let radarAccumulator = 0;
 
+/* Radar missile symbology:
+   - hostile attack round: filled red-orange diamond;
+   - friendly attack round: cyan dart;
+   - any interceptor: a ringed dot in the owner's colour.
+   Every missile also gets a short tail line showing its travel direction. */
+function drawRadarMissile(ctx, x, y, angle, missile) {
+    const own = missile.owner === 'player';
+    const defensive = !!(missile.spec && missile.spec.defensive);
+    const incoming = !own && missile.target === 'player';
+    const color = own ? '#7ef0ff' : '#ff8a5a';
+    const glow = own ? 'rgba(100, 235, 255, 0.95)' : 'rgba(255, 96, 62, 0.95)';
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    ctx.strokeStyle = own ? 'rgba(126, 240, 255, 0.5)' : 'rgba(255, 118, 76, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(0, 13);
+    ctx.stroke();
+
+    if (incoming) {
+        const pulse = 8.5 + Math.sin(elapsed * 8.5) * 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulse, 0, TAU);
+        ctx.strokeStyle = 'rgba(255, 105, 70, ' + (0.34 + 0.22 * Math.sin(elapsed * 8.5)) + ')';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+    }
+
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 7;
+    if (defensive) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.6, 0, TAU);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.5, 0, TAU);
+        ctx.fill();
+    } else if (own) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(5.2, -1);
+        ctx.lineTo(2, -1);
+        ctx.lineTo(2, 5);
+        ctx.lineTo(-2, 5);
+        ctx.lineTo(-2, -1);
+        ctx.lineTo(-5.2, -1);
+        ctx.closePath();
+        ctx.fill();
+    } else {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, -7.5);
+        ctx.lineTo(5.8, 0);
+        ctx.lineTo(0, 7.5);
+        ctx.lineTo(-5.8, 0);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
 function drawRadar(dt) {
     if (!radarCtx) return;
 
@@ -4662,6 +4731,7 @@ function drawRadar(dt) {
     const ctx = radarCtx;
     let planeContacts = 0;
     let bulletContacts = 0;
+    let missileContacts = 0;
 
     ctx.clearRect(0, 0, S, S);
     ctx.save();
@@ -4760,6 +4830,24 @@ function drawRadar(dt) {
         }
     }
 
+    for (const m of missiles) {
+        if (!m.active) continue;
+        _radarRel.copy(m.pos).sub(aircraft.position);
+        if (_radarRel.lengthSq() > PLAYER_RADAR_RANGE * PLAYER_RADAR_RANGE) continue;
+
+        const lx = _radarRel.dot(_radarRight);
+        const ly = _radarRel.dot(_radarForward);
+        const missileHeading = Math.atan2(m.dir.x, -m.dir.z);
+        drawRadarMissile(
+            ctx,
+            cx + lx * rangeScale,
+            cy - ly * rangeScale,
+            missileHeading - heading,
+            m
+        );
+        missileContacts++;
+    }
+
     ctx.save();
     ctx.translate(cx, cy);
     ctx.beginPath();
@@ -4782,7 +4870,7 @@ function drawRadar(dt) {
     ctx.arc(cx, cy, R, 0, TAU);
     ctx.stroke();
 
-    const total = planeContacts + bulletContacts;
+    const total = planeContacts + bulletContacts + missileContacts;
     elRadarContacts.textContent = total + (total === 1 ? ' CONTACT' : ' CONTACTS');
     const degrees = ((heading * 180) / Math.PI + 360) % 360;
     elRadarHdg.textContent = 'HDG ' + String(Math.round(degrees)).padStart(3, '0');
